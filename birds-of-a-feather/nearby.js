@@ -91,9 +91,22 @@
     };
   }
 
+  // Custom searches ("rooftop bar", "climbing gym"): accept any named place people visit, and
+  // describe it by its map category. Streets, towns, offices and the like are left out.
+  const VISIT = /^(amenity|leisure|tourism|shop|craft|club|sport|historic|natural|attraction|building|man_made|aeroway|railway|boundary|landuse|waterway)$/;
+  const SKIP_TYPES = /^(parking|parking_space|bench|waste_basket|toilets|atm|bank|post_box|telephone|vending_machine|fuel|charging_station|bicycle_parking|recycling|drinking_water|shelter|grave_yard|clinic|doctors|dentist|pharmacy|hospital|school|kindergarten|college|university|townhall|police|fire_station|courthouse|prison|place_of_worship|social_facility|car_wash|car_repair|car|car_parts|tyres|storage_rental|residential|commercial|industrial|retail|construction|house|apartments|yes|administrative|office|stream|ditch|drain|tree|rock|coastline|water|wetland|scrub|grassland|heath|ridge|valley|peak|cliff|stone)$/;
+  function groupForRow(row) {
+    const tag = `${row.category}:${row.type}`;
+    const g = GROUPS.find((x) => x[7].includes(tag));
+    if (g && g[0] !== "Trail") return g;
+    if (!VISIT.test(row.category) || SKIP_TYPES.test(row.type) || /^(boundary|landuse|waterway|aeroway|railway|building|man_made)$/.test(row.category)) return null;
+    const label = String(row.type).replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()).slice(0, 30);
+    return [label, 50, 55, 40, 30, 30, [], [tag]];
+  }
   // Turn one Nominatim result row into a place (or null if it doesn't fit).
   function fromNominatim(row, g, uLat, uLon, label) {
     const tag = `${row.category}:${row.type}`;
+    if (g === "custom") { g = groupForRow(row); if (!g) return null; }
     if (!row.name || !g[7].includes(tag)) return null;
     const a = row.address || {}, x = row.extratags || {};
     const iso = a["ISO3166-2-lvl4"] || "";
@@ -125,6 +138,94 @@
     return p;
   }
 
+  // ---------- Custom searches: understand what the visitor typed ----------
+  // Words → kinds of place (by category label).
+  const KIND_WORDS = [
+    [/\b(restaurants?|dinner|lunch|eat|eats|food|dining|bistro|eatery)\b/, ["Restaurant"]],
+    [/\b(cafes?|caf[eé]s?|coffee|espresso|latte|tea ?house)\b/, ["Café"]],
+    [/\b(bars?|cocktails?|drinks?|happy hour|speakeasy|lounge|rooftop|dive bar|wine bar)\b/, ["Bar"]],
+    [/\b(pubs?|taverns?)\b/, ["Pub"]],
+    [/\b(brewer(y|ies)|craft beer|beer|taproom|brewpub)\b/, ["Brewery", "Pub"]],
+    [/\b(fast food|drive thru|quick bite)\b/, ["Fast food"]],
+    [/\b(bakery|bakeries|pastr(y|ies)|bread|donuts?|doughnuts?|croissants?|cupcakes?)\b/, ["Bakery"]],
+    [/\b(ice cream|gelato|frozen yogurt|froyo|dessert|sweets)\b/, ["Ice cream", "Bakery"]],
+    [/\b(parks?|picnic|playground)\b/, ["Park"]],
+    [/\b(museums?|history|science center|exhibits?)\b/, ["Museum"]],
+    [/\b(theaters?|theatres?|plays?|musicals?|broadway|comedy)\b/, ["Theater"]],
+    [/\b(movies?|cinemas?|film)\b/, ["Cinema"]],
+    [/\b(live music|concerts?|jazz|music venue|gigs?|karaoke)\b/, ["Music venue", "Bar"]],
+    [/\b(night ?clubs?|clubbing|dancing|dance club)\b/, ["Nightclub"]],
+    [/\b(book ?stores?|book ?shops?|books)\b/, ["Bookstore"]],
+    [/\b(librar(y|ies))\b/, ["Library"]],
+    [/\b(art|galler(y|ies)|arts)\b/, ["Gallery", "Museum"]],
+    [/\b(gyms?|fitness|workout|yoga|pilates|crossfit|climbing|bouldering)\b/, ["Gym", "Sports center"]],
+    [/\b(sports?|basketball|tennis|soccer|pickleball|volleyball|skating rink)\b/, ["Sports center"]],
+    [/\b(bowling|bowl)\b/, ["Bowling"]],
+    [/\b(escape rooms?|escape games?|puzzle rooms?)\b/, ["Escape room"]],
+    [/\b(arcades?|video games?|pinball)\b/, ["Arcade"]],
+    [/\b(mini ?golf|putt putt|miniature golf)\b/, ["Mini golf"]],
+    [/\b(golf|driving range)\b/, ["Golf course", "Mini golf"]],
+    [/\b(swim|swimming|pools?|water ?park)\b/, ["Pool"]],
+    [/\b(ice skating|ice rinks?|hockey)\b/, ["Ice rink"]],
+    [/\b(nature|hikes?|hiking|walks?|wildlife|birding|reserve)\b/, ["Nature area", "Park"]],
+    [/\b(gardens?|botanical|flowers?)\b/, ["Garden"]],
+    [/\b(zoos?|aquariums?|theme parks?|amusement|attractions?|sights?|landmarks?|tourist)\b/, ["Attraction"]],
+    [/\b(winer(y|ies)|wine tasting|vineyards?)\b/, ["Winery"]],
+    [/\b(dance (class|studio|lessons?)|salsa|ballet)\b/, ["Dance studio"]],
+  ];
+  // Words → what a restaurant serves (matched against its listed cuisines and name).
+  const CUISINE_WORDS = {
+    pizza: ["pizza"], sushi: ["sushi", "japanese", "poke"], ramen: ["ramen", "noodle", "japanese"], japanese: ["japanese", "sushi", "ramen"],
+    thai: ["thai"], mexican: ["mexican", "tex-mex", "tacos", "taco", "burrito", "latin_american"], tacos: ["mexican", "tacos", "taco"], taco: ["mexican", "tacos", "taco"],
+    italian: ["italian", "pasta", "pizza"], pasta: ["italian", "pasta"], chinese: ["chinese", "dim_sum", "cantonese", "sichuan", "szechuan"], "dim sum": ["dim_sum", "chinese"],
+    indian: ["indian", "curry", "nepalese", "pakistani"], curry: ["indian", "curry", "thai"], korean: ["korean"], vietnamese: ["vietnamese", "pho"], pho: ["vietnamese", "pho"],
+    greek: ["greek", "mediterranean"], mediterranean: ["mediterranean", "greek", "lebanese", "middle_eastern"], "middle eastern": ["middle_eastern", "lebanese", "turkish", "falafel", "kebab"],
+    falafel: ["falafel", "middle_eastern", "lebanese"], french: ["french", "crepe"], bbq: ["bbq", "barbecue"], barbecue: ["bbq", "barbecue"], burgers: ["burger"], burger: ["burger"],
+    seafood: ["seafood", "fish", "fish_and_chips", "oyster"], steak: ["steak_house", "steak"], steakhouse: ["steak_house"], wings: ["wings", "chicken"], chicken: ["chicken", "wings"],
+    brunch: ["breakfast", "brunch"], breakfast: ["breakfast", "brunch", "pancake"], bagels: ["bagel"], bagel: ["bagel"], sandwiches: ["sandwich", "deli"], sandwich: ["sandwich", "deli"], deli: ["deli", "sandwich"],
+    salad: ["salad", "healthy"], soul: ["soul_food", "southern"], southern: ["southern", "soul_food"], cajun: ["cajun", "creole"], ethiopian: ["ethiopian"], caribbean: ["caribbean", "jamaican"],
+    peruvian: ["peruvian"], spanish: ["spanish", "tapas"], tapas: ["tapas", "spanish"], german: ["german"], polish: ["polish"], turkish: ["turkish", "kebab"], filipino: ["filipino"],
+    hotpot: ["hot_pot", "hotpot"], "hot pot": ["hot_pot", "hotpot"], dumplings: ["dumpling", "chinese"], noodles: ["noodle", "ramen", "pho"], donuts: ["donut"], bubble: ["bubble_tea"], boba: ["bubble_tea"],
+  };
+  const DIET_WORDS = { vegan: "vegan", vegetarian: "vegetarian", "gluten free": "gluten_free", "gluten-free": "gluten_free", halal: "halal", kosher: "kosher" };
+  const STOP = /^(near|nearby|me|the|a|an|and|or|with|for|to|in|at|of|on|good|best|great|cheap|nice|fun|cool|place|places|spot|spots|open|now|late|night|today|tonight|some|any|around|area|local|new|top)$/;
+
+  function planCustom(text) {
+    const q = " " + text.toLowerCase().replace(/[^a-z0-9éè' -]/g, " ").replace(/\s+/g, " ").trim() + " ";
+    const labels = new Set();
+    for (const [re, ls] of KIND_WORDS) if (re.test(q)) ls.forEach((l) => labels.add(l));
+    const cuisines = [], diets = [];
+    for (const [w, cs] of Object.entries(CUISINE_WORDS)) if (q.includes(" " + w + " ")) cuisines.push(...cs);
+    for (const [w, d] of Object.entries(DIET_WORDS)) if (q.includes(" " + w + " ")) diets.push(d);
+    // Food words with no kind named ("sushi", "vegan brunch") mean restaurants and cafés.
+    if ((cuisines.length || diets.length) && ![...labels].some((l) => ["Restaurant", "Café", "Fast food", "Bakery", "Ice cream", "Bar", "Pub", "Brewery"].includes(l))) {
+      labels.add("Restaurant"); labels.add("Café"); labels.add("Fast food");
+    }
+    const groups = GROUPS.filter((g) => labels.has(g[0]) && g[6].length);
+    // Words left over after the ones understood above, used to judge name matches.
+    const words = q.trim().split(" ").filter((w) => w.length >= 3 && !STOP.test(w));
+    const stem = (w) => w.replace(/(ies|es|s)$/, "").slice(0, 6);
+    const stems = words.map(stem);
+    const textOf = (p, row) => `${p.name} ${p.type} ${(p.cuisine || []).join(" ")} ${row ? row.type : ""}`.toLowerCase().replace(/_/g, " ");
+    function fits(p, row) {
+      const hay = textOf(p, row);
+      const nameHit = stems.some((s) => s.length >= 3 && hay.includes(s));
+      const kindHit = labels.has(p.type);
+      const food = cuisines.length || diets.length;
+      if (food && (kindHit || ["Restaurant", "Café", "Fast food"].includes(p.type))) {
+        // Must serve what was asked for: a listed cuisine, a diet option, or the word in its name.
+        const cuisineHit = cuisines.length && (p.cuisine || []).some((c) => cuisines.includes(c));
+        const dietHit = diets.length && diets.some((d) => p.diet && p.diet[d]);
+        const inName = [...cuisines, ...diets].some((c) => p.name.toLowerCase().includes(c.replace(/_/g, " ")));
+        if (cuisines.length && diets.length) return (cuisineHit || inName) && (dietHit || inName || cuisineHit);
+        return cuisineHit || dietHit || inName || nameHit;
+      }
+      if (kindHit) return true;
+      return nameHit; // anything else must at least mention the words
+    }
+    return { groups, fits };
+  }
+
   // ---------- Continuous loader (Nominatim) ----------
   window.createCrawler = function (uLat, uLon, label, opts = {}) {
     const radius = Math.max(3, Math.min(60, Number(opts.radius) || 7));
@@ -137,9 +238,19 @@
     const tasks = [];
     const trail = groups.find((g) => g[0] === "Trail");
     const town = String(opts.town || label || "").split(",")[0].trim();
-    if (trail && town) for (const w of [`trail ${town}`, `trails ${town}`, `trailhead ${town}`]) tasks.push({ g: trail, w, page: 0, loose: true });
-    for (const g of groups) for (const w of g[6]) tasks.push({ g, w, page: 0 });
-    for (const g of groups) for (const w of g[6]) tasks.push({ g, w, page: 1 });
+    if (trail && town && !opts.custom) for (const w of [`trail ${town}`, `trails ${town}`, `trailhead ${town}`]) tasks.push({ g: trail, w, page: 0, loose: true });
+    const custom = String(opts.custom || "").trim().slice(0, 80);
+    const plan = custom ? planCustom(custom) : null;
+    if (custom) {
+      // Kinds of place the words name ("bowling" → bowling alleys, "sushi" → restaurants), searched by category,
+      // then the visitor's own words as typed, inside the area and once more with the town name.
+      for (const g of plan.groups) for (const w of g[6]) { tasks.push({ g, w, page: 0 }); tasks.push({ g, w, page: 1 }); }
+      for (let pg = 0; pg < 3; pg++) tasks.push({ g: "custom", w: custom, page: pg });
+      if (town) tasks.push({ g: "custom", w: `${custom} ${town}`, page: 0, loose: true });
+    } else {
+      for (const g of groups) for (const w of g[6]) tasks.push({ g, w, page: 0 });
+      for (const g of groups) for (const w of g[6]) tasks.push({ g, w, page: 1 });
+    }
     const pages = {}; // word -> { ids: [place_id], full: bool }
     let i = 0, failures = 0, okCount = 0;
 
@@ -164,6 +275,7 @@
           for (const row of rows) {
             const p = fromNominatim(row, t.g, uLat, uLon, label);
             if (!p || p.dist > radius * 1.5) continue;
+            if (custom) { if (!plan.fits(p, row)) continue; p.customs = [custom.toLowerCase()]; }
             const k = p.name.toLowerCase();
             if (seen.has(k) || seen.has(p.id)) continue;
             seen.add(k); seen.add(p.id);
