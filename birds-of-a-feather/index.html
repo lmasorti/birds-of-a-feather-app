@@ -512,6 +512,17 @@ const DEMO_ANS=[4,5,2,5,4,2,3,3,3,2,2,4,5,4,2];
 const blank=()=>({answers:null,scores:[50,50,50,50,50],swiped:{},saved:[]});
 let store={current:null,users:{},guest:blank()};
 try{const s=JSON.parse(localStorage.getItem("bof-app")||"null"); if(s&&s.users&&s.guest) store=s;}catch(e){}
+const PHOTO_RULES=4; // raise this whenever the photo rules change, so saved photo picks are redone
+const PHOTO_FIELDS=["image","imgAlts","badImgs","cimage","imgCredit","gimage","gby","siteTried","imgTried","gTried","photoDone"];
+try{
+  const n=store.nearby;
+  if(n&&n.photoRules!==PHOTO_RULES){
+    const clear=p=>{ if(p&&String(p.id).startsWith("nb-")) PHOTO_FIELDS.forEach(k=>{ p[k]=undefined; }); };
+    (n.places||[]).forEach(clear);
+    Object.values(store.catalog||{}).forEach(clear);
+    n.usedImg={}; n.photoRules=PHOTO_RULES;
+  }
+}catch(e){}
 function save(){try{localStorage.setItem("bof-app",JSON.stringify(store));}catch(e){}}
 const me=()=>store.current&&store.users[store.current]?store.users[store.current]:store.guest;
 const acct=()=>store.current?store.users[store.current]:null;
@@ -699,9 +710,9 @@ function claimImg(u,id){ const m=usedImgs(), k=imgKey(u); if(!k) return false; i
    1) the photo its Wikidata / Commons entry names (landmarks, museums, parks, venues),
    2) photos taken right at that spot, preferring ones whose title names the place. */
 const COMMONS="https://commons.wikimedia.org/w/api.php?format=json&origin=*&";
-const BAD_FILE=/\.(svg|pdf|tiff?|gif|webm|ogv|ogg|mp3|wav|djvu)$|\b(map|plan|logo|diagram|chart|locator|seal|flag|coat of arms|sign(age)?|menu|receipt|screenshot)\b/i;
+const BAD_FILE=/\.(svg|pdf|tiff?|gif|webm|ogv|ogg|mp3|wav|djvu)$|\b(map|plan|logo|diagram|chart|locator|seal|flag|coat of arms|sign(age)?|menu|receipt|screenshot|plaque|marker|inscription|memorial plaque|grave|tombstone|headstone|document|letter|page|scan|newspaper|postcard|leaf|leaves|flower|blossom|mushroom|fung(us|i)|lichen|moss|insect|bug|beetle|moth|butterfly|caterpillar|spider|bee|wasp|ant|fly|dragonfly|bird|sparrow|warbler|hawk|heron|duck|goose|squirrel|deer|snake|turtle|frog|close-?up|macro|detail|specimen|inaturalist)\b/i;
 const NATURE=/^(Park|Garden|Nature area|Trail|Golf course)$/;
-const nameWords=n=>String(n||"").toLowerCase().replace(/['’]/g,"").split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!/^(the|and|restaurant|cafe|coffee|grill|house|kitchen|street|state|park|center|centre|company|bar|pub)$/.test(w));
+const nameWords=n=>String(n||"").toLowerCase().replace(/['’]/g,"").split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!/^(the|and|restaurant|cafe|coffee|grill|house|kitchen|street|state|park|center|centre|company|bar|pub|trail|trails|trailhead|lane|road|avenue|drive|field|fields|lower|upper|north|south|east|west|river|creek|lake|landing|hall|town|city|county|historic|national|memorial|garden|gardens|area|nature|preserve|reserve|path|loop|greenway)$/.test(w));
 async function commonsInfo(titles){
   const out={}; if(!titles.length) return out;
   const r=await fetch(COMMONS+"action=query&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=900&titles="+encodeURIComponent(titles.join("|")),{signal:AbortSignal.timeout(8000)});
@@ -751,12 +762,13 @@ async function nearbyCommons(p){
   const hits=(d.query&&d.query.geosearch||[]).filter(h=>!BAD_FILE.test(h.title));
   if(!hits.length) return;
   const words=nameWords(p.name);
-  const named=hits.filter(h=>{ const t=h.title.toLowerCase().replace(/['’]/g,""); return words.length&&words.some(w=>t.includes(w)); });
-  // Without a title naming the place, only trust a photo taken practically on top of it
-  // (or anywhere in a park / on a trail, where the scenery is the place).
-  // Restaurants, cafés and bars: only a photo that names the place (a street shot nearby could be anything).
-  const close=isFood(p)||/^(Bar|Pub|Nightclub|Brewery|Brewpub)$/.test(p.type)?[]:hits.filter(h=>NATURE.test(p.type)||h.dist<=(radius>60?50:25));
-  const picks=[...named,...close.filter(h=>!named.includes(h))].slice(0,6);
+  // Trails are often named after a street ("Ridge Avenue Trailhead"), so they need two words of their
+  // name in the title; everything else needs one.
+  const need=p.trail?2:1;
+  const named=words.length>=need?hits.filter(h=>{ const t=h.title.toLowerCase().replace(/['’]/g,""); return words.filter(w=>t.includes(w)).length>=need; }):[];
+  // Only photos whose title names the place. A photo that was merely taken nearby turned out to be
+  // anything from a leaf to a historical plaque to a neighbor's house.
+  const picks=named.slice(0,6);
   if(!picks.length) return;
   const info=await commonsInfo(picks.map(h=>h.title));
   for(const h of picks){ const ii=info[h.title]; if(ii&&(ii.width||900)>=400&&setCommons(p,h.title,ii)) return; }
