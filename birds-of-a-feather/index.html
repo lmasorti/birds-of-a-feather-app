@@ -512,8 +512,8 @@ const DEMO_ANS=[4,5,2,5,4,2,3,3,3,2,2,4,5,4,2];
 const blank=()=>({answers:null,scores:[50,50,50,50,50],swiped:{},saved:[]});
 let store={current:null,users:{},guest:blank()};
 try{const s=JSON.parse(localStorage.getItem("bof-app")||"null"); if(s&&s.users&&s.guest) store=s;}catch(e){}
-const PHOTO_RULES=4; // raise this whenever the photo rules change, so saved photo picks are redone
-const PHOTO_FIELDS=["image","imgAlts","badImgs","cimage","imgCredit","gimage","gby","siteTried","imgTried","gTried","photoDone"];
+const PHOTO_RULES=5; // raise this whenever the photo rules change, so saved photo picks are redone
+const PHOTO_FIELDS=["image","imgAlts","badImgs","cimage","imgCredit","gimage","gby","siteTried","imgTried","gTried","photoDone","photoOK","photoKind","photoChecked"];
 try{
   const n=store.nearby;
   if(n&&n.photoRules!==PHOTO_RULES){
@@ -649,16 +649,45 @@ async function addPhotos(places){
 const freeFor=(u,id)=>{ const o=usedImgs()[imgKey(u)]; return !o||o===id; };
 function photoState(x){
   if(!x.id.startsWith("nb-")) return x.rep?"no":"yes";
-  if(x.image&&!isLogo(x.image)&&freeFor(x.image,x.id)) return "yes";
-  if(x.gimage&&freeFor(x.gimage,x.id)) return "yes";
-  if(rsum[x.id]&&rsum[x.id].photo) return "yes";
-  if(x.cimage&&freeFor(x.cimage,x.id)) return "yes";
-  if(x.trail&&stockKey(x)&&freeFor("stock/"+stockKey(x),x.id)) return "yes";
-  if(!x.photoDone||(!reviewsOff&&!(x.id in rsum))) return "pending";
-  return "no";
+  if(x.photoOK) return "yes";        // photo downloaded and checked: the card can show
+  if(x.photoChecked) return "no";    // every source tried and checked: nothing usable
+  return "pending";                  // still looking or still checking
+}
+/* Download a photo in the background and make sure it's a real photo of a usable size before any
+   card shows it. Resolves with its size, or null if it fails, is tiny, or is a small PNG (a logo). */
+function testPhoto(url,{trusted}={}){
+  return new Promise(resolve=>{
+    const img=new Image(); let done=false;
+    const end=v=>{ if(!done){ done=true; resolve(v); } };
+    img.referrerPolicy="no-referrer";
+    img.onload=()=>{ const w=img.naturalWidth, hh=img.naturalHeight;
+      if(!trusted&&(w<360||hh<200||(/\.png(\?|$)/i.test(url)&&Math.max(w,hh)<900))) end(null); else end({w,h:hh}); };
+    img.onerror=()=>end(null);
+    setTimeout(()=>end(null),9000);
+    img.src=url;
+  });
+}
+/* Pick the place's photo once, for good: try each source in order and keep the first that checks out. */
+async function checkPhoto(p){
+  if(!p||p.photoOK||p.photoChecked) return;
+  const cands=[];
+  if(p.image&&!isLogo(p.image)) cands.push(["website",p.image]);
+  (p.imgAlts||[]).forEach(u=>{ if(u&&!isLogo(u)) cands.push(["website",u]); });
+  if(p.gimage) cands.push(["google",p.gimage]);
+  if(rsum[p.id]&&rsum[p.id].photo) cands.push(["visitor",reviewPhotoURL(rsum[p.id].photo)]);
+  if(p.cimage) cands.push(["commons",p.cimage]);
+  if(p.trail&&stockKey(p)) cands.push(["trail","img/stock/"+stockKey(p)+".jpg"]);
+  for(const [kind,url] of cands){
+    const key=kind==="trail"?"stock/"+stockKey(p):url;
+    if(!freeFor(key,p.id)) continue;
+    const ok=await testPhoto(url,{trusted:kind==="trail"||kind==="visitor"});
+    if(ok&&freeFor(key,p.id)){ claimImg(key,p.id); p.photoOK=url; p.photoKind=kind; p.photoW=ok.w; p.photoH=ok.h; return; }
+  }
+  p.photoChecked=true;
 }
 /* Look up photos for the places next in line (in deck order), a batch at a time. */
 let pumping=false;
+const BUFFER=3; // checked cards kept ready behind the ones on screen
 async function pumpPhotos(){
   if(pumping) return; pumping=true;
   let worked=false;
@@ -669,12 +698,17 @@ async function pumpPhotos(){
       worked=true;
       await loadSummaries(waiting.map(x=>x.id));
       const before=waiting.map(x=>x.id);
-      await addPhotos(waiting);
+      const toCheck=waiting.filter(x=>!x.photoDone);
+      if(toCheck.length) await addPhotos(toCheck);
+      const live=before.map(id=>store.nearby&&store.nearby.places.find(q=>q.id===id)).filter(Boolean);
       // A place whose website was never reached still counts as tried, so it can't block the line.
-      before.forEach(id=>{ const p=store.nearby&&store.nearby.places.find(q=>q.id===id); if(p&&!p.photoDone){ p.siteTried=true; p.photoDone=true; } });
+      live.forEach(p=>{ if(!p.photoDone){ p.siteTried=true; p.photoDone=true; } });
+      // Download and check each photo (a few at a time) before its card is allowed to show.
+      let k=0; const worker=async()=>{ while(k<live.length){ await checkPhoto(live[k++]); } };
+      await Promise.all([worker(),worker(),worker(),worker()]);
       save();
       if(view==="discover"&&!busy&&!document.querySelector(".card.drag")&&$("deck").querySelectorAll(".card").length<3) renderDeck();
-      if(deck().length>=12) break;
+      if(deck().length>=BUFFER+3) break;
     }
   }finally{ pumping=false; }
   // Redraw only after real work, or a short deck would keep calling this non-stop.
@@ -774,13 +808,8 @@ async function nearbyCommons(p){
   for(const h of picks){ const ii=info[h.title]; if(ii&&(ii.width||900)>=400&&setCommons(p,h.title,ii)) return; }
 }
 /* Swap in newly found photos on cards already on screen, without redrawing the deck. */
-function refreshPhotos(places){
-  places.forEach(p=>{ const card=document.querySelector(`.card[data-id="${CSS.escape(p.id)}"] .photo`); if(!card) return;
-    const tag=card.querySelector(".tag"), pct=card.querySelector(".pct");
-    card.querySelectorAll("img,.ph,.credit").forEach(e=>e.remove());
-    card.insertAdjacentHTML("afterbegin",photoHTML(p)); });
-  save();
-}
+// Photos found later are saved for checking; a card already on screen is never changed.
+function refreshPhotos(places){ save(); }
 
 /* ---------- distance ----------
    Measured from the visitor's live position when they've shared it, so it stays right as they move.
@@ -1183,7 +1212,7 @@ function renderAcct(){
 }
 
 /* deck */
-let cur=[],busy=false;
+let cur=[],busy=false,onScreen=[];
 function cardHTML(x,cls){
   const fi=x.fi||{reasons:[],warn:""};
   const kind=x.cuisine&&x.cuisine.length?cuisineLabel(x.cuisine[0]):x.type;
@@ -1258,22 +1287,21 @@ function stockKey(x){
 const isLogo=u=>/logo|icon|favicon|brand|sprite|badge|header-?img|placeholder/i.test(u||"");
 function photoHTML(x){
   if(!x.id.startsWith("nb-")) return x.rep?`<div class="ph" aria-hidden="true"><span>${esc(x.type)}</span></div>`:`<img src="img/${x.id}.jpg" alt="${esc(x.name)}" draggable="false" loading="eager">`;
-  // Each photo belongs to one place only: a photo already shown for another place is never reused.
-  // Order: the place's own website photo, then the newest photo from a visitor's review,
-  // then a photo people took at that spot (Wikimedia Commons), then a representative photo.
-  const m=usedImgs(); Object.keys(m).forEach(k=>{ if(k.startsWith("stock/")&&m[k]===x.id) delete m[k]; }); // re-claimed below if still needed
-  const own=x.image&&!isLogo(x.image)&&claimImg(x.image,x.id)?x.image:"";
-  if(own) return `<img src="${esc(own)}" alt="${esc(x.name)}" data-type="${esc(x.type)}" data-pid="${esc(x.id)}" draggable="false" referrerpolicy="no-referrer" onload="imgCheck(this)" onerror="imgBad(this)">`;
-  const gimg=x.gimage&&claimImg(x.gimage,x.id)?x.gimage:"";
-  if(gimg) return `<img src="${esc(gimg)}" alt="${esc(x.name)}" data-type="${esc(x.type)}" draggable="false" referrerpolicy="no-referrer" onload="imgFit(this)" onerror="imgFail(this)"><span class="credit">Google Maps${x.gby?" · "+esc(x.gby):""}</span>`;
-  const rp=rsum[x.id]&&rsum[x.id].photo;
-  if(rp) return `<img src="${esc(reviewPhotoURL(rp))}" alt="Visitor photo of ${esc(x.name)}" data-type="${esc(x.type)}" draggable="false" onload="imgFit(this)" onerror="imgFail(this)"><span class="credit">Visitor photo</span>`;
-  const cimg=x.cimage&&claimImg(x.cimage,x.id)?x.cimage:"";
-  if(cimg) return `<img src="${esc(cimg)}" alt="${esc(x.name)}" data-type="${esc(x.type)}" draggable="false" referrerpolicy="no-referrer" onload="imgFit(this)" onerror="imgFail(this)"><span class="credit">Photo: ${esc(x.imgCredit&&x.imgCredit.by||"Wikimedia Commons")}${x.imgCredit&&x.imgCredit.lic?", "+esc(x.imgCredit.lic):""}</span>`;
-  // No representative photos, except for trails (a trail photo). Otherwise the place type shows as a label.
-  const k0=x.trail?stockKey(x):null, k=k0&&claimImg("stock/"+k0,x.id)?k0:null, stock=k?`img/stock/${k}.jpg`:"";
-  if(stock) return `<img src="${stock}" alt="Representative photo for ${esc(x.name)}" data-type="${esc(x.type)}" draggable="false" onerror="imgFail(this)"><span class="credit">Representative photo</span>`;
+  // The photo picked and checked in advance (see checkPhoto). Each photo belongs to one place only.
+  if(x.photoOK){
+    const u=x.photoOK, k=x.photoKind;
+    const credit=k==="google"?`Google Maps${x.gby?" · "+esc(x.gby):""}`:k==="visitor"?"Visitor photo":k==="commons"?`Photo: ${esc(x.imgCredit&&x.imgCredit.by||"Wikimedia Commons")}${x.imgCredit&&x.imgCredit.lic?", "+esc(x.imgCredit.lic):""}`:k==="trail"?"Representative photo":"";
+    // Size known in advance, so the photo is fitted before it's drawn (nothing jumps).
+    const fit=x.photoW&&x.photoH?photoNeedsFit(x.photoW,x.photoH):false;
+    const bg=fit?`<div class="photo-bg" aria-hidden="true" style="background-image:url(&quot;${esc(u)}&quot;)"></div>`:"";
+    return `${bg}<img src="${esc(u)}" class="${fit?"fit":""}" alt="${esc(x.name)}" data-type="${esc(x.type)}" draggable="false" referrerpolicy="no-referrer" onerror="imgFail(this)">${credit?`<span class="credit">${credit}</span>`:""}`;
+  }
   return `<div class="ph ph-icon" aria-hidden="true"><div>${pinBig}<span>${esc(x.type)}</span><small>No photo yet</small></div></div>`;
+}
+/* Fill the card only when that barely crops or enlarges the photo (cards are about 500 by 470). */
+function photoNeedsFit(w,h){
+  const fw=500, fh=470, cover=Math.max(fw/w,fh/h), kept=(fw/cover)*(fh/cover)/(w*h);
+  return kept<0.72||cover>1.5;
 }
 function addStockCredits(c){
   const ul=document.getElementById("credits"); if(!ul||!c) return;
@@ -1334,6 +1362,11 @@ function renderDeck(){
   renderNear();
   setTimeout(fitDeck,0);
   cur=deck();
+  // Keep the cards already on screen in the same order, so nothing swaps while someone is looking.
+  // (Except right after Back, when the returned card goes on top, or after changing the sort order.)
+  const keep=backTop?[]:onScreen.filter(id=>cur.some(x=>x.id===id));
+  if(keep.length){ const front=keep.map(id=>cur.find(x=>x.id===id)); cur=front.concat(cur.filter(x=>!keep.includes(x.id))); }
+  onScreen=cur.slice(0,3).map(x=>x.id);
   const el=$("deck");
   $("btn-skip").disabled=$("btn-save").disabled=!cur.length;
   $("btn-back").disabled=!(me().hist&&me().hist.length);
@@ -1713,7 +1746,7 @@ document.addEventListener("click",e=>{
   const rp=e.target.closest("[data-report],#p-x");
   if(rp){ if(rp.id==="p-x") return $("pdlg").close(); return openReport(rp.dataset.report); }
   const t=e.target.closest("[data-sort],[data-more],#i-x,[data-filt],[data-mode],[data-go],[data-open],[data-unsave],[data-reviews],[data-loc],#logout,#restart,#near-go,#near-sc,#r-x,#loc-change,#loc-cancel,#loc-here"); if(!t) return;
-  if(t.dataset.sort){ store.sort=t.dataset.sort; backTop=null; save(); renderDeck(); return; }
+  if(t.dataset.sort){ store.sort=t.dataset.sort; backTop=null; onScreen=[]; save(); renderDeck(); return; }
   if(t.dataset.more) return openDetails(t.dataset.more);
   if(t.id==="i-x") return $("idlg").close();
   if(t.dataset.reviews&&$("idlg").open) $("idlg").close();
