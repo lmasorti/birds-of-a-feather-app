@@ -931,12 +931,14 @@ async function useCurrent(ask){
 }
 /* Location picker: search any city, town or address. */
 let locResults=[];
-async function searchLocation(q){
+async function searchLocation(q,goTop){
   const box=$("loc-results"); if(!box) return;
   box.innerHTML=`<p class="hint">Searching…</p>`;
   try{
     if(typeof window.geocodePlace!=="function") throw new Error("Search didn't load. Refresh the page and try again.");
     locResults=await window.geocodePlace(q);
+    // Pressing Search goes straight to the best match; "Change" still lists every match to pick from.
+    if(goTop&&locResults.length){ chooseLocation(0); return; }
     box.innerHTML=locResults.length
       ?locResults.map((r,i)=>`<button class="loc-opt" type="button" data-loc="${i}"><b>${esc(r.label)}</b><span>${esc(r.full)}</span></button>`).join("")
       :`<p class="hint">No matches. Try a city and state, like "Austin, TX".</p>`;
@@ -951,7 +953,7 @@ function chooseLocation(i){
 document.addEventListener("submit",e=>{
   if(e.target&&e.target.id==="loc-form"){ e.preventDefault(); const q=$("loc-q").value.trim(); if(q.length>=2) searchLocation(q); }
   if(e.target&&e.target.id==="quick-form"){ e.preventDefault(); const q=$("quick-q").value.trim(); if(q.length<2) return;
-    pickerOpen=true; renderNear(); $("loc-q").value=q; searchLocation(q); }
+    pickerOpen=true; renderNear(); $("loc-q").value=q; searchLocation(q,true); }
 });
 
 /* Runs when the app opens and whenever the visitor comes back to it.
@@ -1104,7 +1106,7 @@ function stockKey(x){
 }
 const isLogo=u=>/logo|icon|favicon|brand|sprite|badge|header-?img|placeholder/i.test(u||"");
 function photoHTML(x){
-  if(!x.id.startsWith("nb-")) return `<img src="img/${x.id}.jpg" alt="${x.rep?"Representative photo for ":""}${esc(x.name)}" draggable="false" loading="eager">`;
+  if(!x.id.startsWith("nb-")) return x.rep?`<div class="ph" aria-hidden="true"><span>${esc(x.type)}</span></div>`:`<img src="img/${x.id}.jpg" alt="${esc(x.name)}" draggable="false" loading="eager">`;
   // Each photo belongs to one place only: a photo already shown for another place is never reused.
   // Order: the place's own website photo, then the newest photo from a visitor's review,
   // then a photo people took at that spot (Wikimedia Commons), then a representative photo.
@@ -1117,7 +1119,8 @@ function photoHTML(x){
   if(rp) return `<img src="${esc(reviewPhotoURL(rp))}" alt="Visitor photo of ${esc(x.name)}" data-type="${esc(x.type)}" draggable="false" onerror="imgFail(this)"><span class="credit">Visitor photo</span>`;
   const cimg=x.cimage&&claimImg(x.cimage,x.id)?x.cimage:"";
   if(cimg) return `<img src="${esc(cimg)}" alt="${esc(x.name)}" data-type="${esc(x.type)}" draggable="false" referrerpolicy="no-referrer" onerror="imgFail(this)"><span class="credit">Photo: ${esc(x.imgCredit&&x.imgCredit.by||"Wikimedia Commons")}${x.imgCredit&&x.imgCredit.lic?", "+esc(x.imgCredit.lic):""}</span>`;
-  const k0=stockKey(x), k=k0&&claimImg("stock/"+k0,x.id)?k0:null, stock=k?`img/stock/${k}.jpg`:"";
+  // No representative photos, except for trails (a trail photo). Otherwise the place type shows as a label.
+  const k0=x.trail?stockKey(x):null, k=k0&&claimImg("stock/"+k0,x.id)?k0:null, stock=k?`img/stock/${k}.jpg`:"";
   if(stock) return `<img src="${stock}" alt="Representative photo for ${esc(x.name)}" data-type="${esc(x.type)}" draggable="false" onerror="imgFail(this)"><span class="credit">Representative photo</span>`;
   return `<div class="ph" aria-hidden="true"><span>${esc(x.type)}</span></div>`;
 }
