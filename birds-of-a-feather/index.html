@@ -570,24 +570,26 @@ function renderNear(){
     setTimeout(()=>{const q=$("loc-q"); if(q) q.focus();},0);
     return;
   }
-  if(!store.mode){ el.innerHTML=""; renderFilters(); return; }
   renderFilters();
-  const modeBar=""; // the Food/Activities switch now lives in the filter bar at the top
-  if(finding){el.innerHTML=modeBar+`<span>${esc(nearMsg||"Finding places near you…")}</span>`;return;}
+  // The search box is always shown, on every visit and in every state (even before a location is known).
+  // Keep whatever is typed in it when this bar redraws.
+  const old=$("quick-q"), typed=old?old.value:"", focused=old&&document.activeElement===old;
+  const box=`<form id="quick-form" class="loc-form quick" role="search"><input id="quick-q" type="search" placeholder="Search a city, town or address" aria-label="Search for a location" autocomplete="off"><button class="pill solid" type="submit">Search</button></form>`;
   const n=store.nearby;
-  if(n&&Number.isFinite(n.lat)){
+  let top="", after="";
+  if(finding){
+    top=`<span>${esc(nearMsg||"Finding places near you…")}</span>`;
+  }else if(n&&Number.isFinite(n.lat)){
     const r=n.radius||7;
     const approx=!n.manual&&!n.precise;
-    // An always-visible search box, so a new city or address is one step away. Keep what's typed across redraws.
-    const old=$("quick-q"), typed=old?old.value:"", focused=old&&document.activeElement===old;
-    el.innerHTML=`<button class="loc-pill" id="loc-change" type="button" aria-label="Change search location">${pin}<span class="lp-label">Search location</span><b>${esc(n.label||"Your location")}</b>${approx?`<span class="lp-approx">approximate</span>`:""}${r>7?`<span class="lp-approx">within ${r} mi</span>`:""}<span class="lp-chg">Change</span></button>`
-      +`<form id="quick-form" class="loc-form quick" role="search"><input id="quick-q" type="search" placeholder="Search a city, town or address" aria-label="Search for a location" autocomplete="off"><button class="pill solid" type="submit">Search</button></form>`
-      +(approx?`<button class="lnk" id="loc-here" type="button">Use my exact location</button>`:"")
-      +(crawling?`<span class="hint">Finding more places…</span>`:"");
-    const q=$("quick-q"); if(typed) q.value=typed; if(focused){ q.focus(); try{q.setSelectionRange(typed.length,typed.length);}catch(e){} }
+    top=`<button class="loc-pill" id="loc-change" type="button" aria-label="Change search location">${pin}<span class="lp-label">Search location</span><b>${esc(n.label||"Your location")}</b>${approx?`<span class="lp-approx">approximate</span>`:""}${r>7?`<span class="lp-approx">within ${r} mi</span>`:""}<span class="lp-chg">Change</span></button>`;
+    after=(approx?`<button class="lnk" id="loc-here" type="button">Use my exact location</button>`:"")+(crawling&&store.mode?`<span class="hint">Finding more places…</span>`:"");
   }else{
-    el.innerHTML=modeBar+`${nearMsg?`<span>${esc(nearMsg)}</span>`:""}<button class="lnk" id="near-go" type="button">Use my current location</button><button class="lnk" id="loc-change" type="button">Pick a location</button>`;
+    top=nearMsg?`<span>${esc(nearMsg)}</span>`:"";
+    after=`<button class="lnk" id="near-go" type="button">${pin}Use my current location</button>`;
   }
+  el.innerHTML=top+box+after;
+  const q=$("quick-q"); if(typed) q.value=typed; if(focused){ q.focus(); try{q.setSelectionRange(typed.length,typed.length);}catch(e){} }
 }
 /* Precise location without a pop-up, only if the visitor already allowed it before. */
 async function allowedPosition(){
