@@ -157,6 +157,10 @@ main{flex:1;display:flex}
 .c-about-body{display:grid;gap:6px;padding-top:6px}
 .c-about-body .d{font-size:14px;color:var(--muted)}
 .photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.photo img.fit,.i-photo img.fit{object-fit:contain}
+.photo-bg{position:absolute;inset:-20px;background-size:cover;background-position:center;filter:blur(18px) saturate(1.1);opacity:.55;pointer-events:none}
+.i-photo .photo-bg{inset:-20px}
+.i-photo img{position:relative}
 .photo::before{content:attr(data-type);position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-size:38px;color:var(--accent);opacity:.8;padding:0 20px;text-align:center;background:radial-gradient(120% 90% at 20% 10%,var(--soft),var(--bg) 70%)}
 .photo img.pending{visibility:hidden}
 .photo .credit{position:absolute;right:8px;bottom:6px;font-size:10px;background:rgba(255,253,249,.85);color:#2a201a;padding:1px 6px;border-radius:6px}
@@ -605,7 +609,7 @@ async function addPhotos(places){
   const todo=places.filter(p=>p&&p.website&&!p.siteTried&&(!p.image||!p.desc)).slice(0,20);
   const sites=[...new Set(todo.map(p=>p.website))];
   if(sites.length) try{
-    const r=await fetch("/api/preview?v=3&urls="+encodeURIComponent(sites.join("|")),{signal:AbortSignal.timeout(12000)});
+    const r=await fetch("/api/preview?v=5&urls="+encodeURIComponent(sites.join("|")),{signal:AbortSignal.timeout(12000)});
     if(r.ok){
       const {images,alts,descs}=await r.json();
       todo.forEach(p=>{ p.siteTried=true;
@@ -1211,11 +1215,11 @@ function photoHTML(x){
   const own=x.image&&!isLogo(x.image)&&claimImg(x.image,x.id)?x.image:"";
   if(own) return `<img src="${esc(own)}" alt="${esc(x.name)}" data-type="${esc(x.type)}" data-pid="${esc(x.id)}" draggable="false" referrerpolicy="no-referrer" onload="imgCheck(this)" onerror="imgBad(this)">`;
   const gimg=x.gimage&&claimImg(x.gimage,x.id)?x.gimage:"";
-  if(gimg) return `<img src="${esc(gimg)}" alt="${esc(x.name)}" data-type="${esc(x.type)}" draggable="false" referrerpolicy="no-referrer" onerror="imgFail(this)"><span class="credit">Google Maps${x.gby?" · "+esc(x.gby):""}</span>`;
+  if(gimg) return `<img src="${esc(gimg)}" alt="${esc(x.name)}" data-type="${esc(x.type)}" draggable="false" referrerpolicy="no-referrer" onload="imgFit(this)" onerror="imgFail(this)"><span class="credit">Google Maps${x.gby?" · "+esc(x.gby):""}</span>`;
   const rp=rsum[x.id]&&rsum[x.id].photo;
-  if(rp) return `<img src="${esc(reviewPhotoURL(rp))}" alt="Visitor photo of ${esc(x.name)}" data-type="${esc(x.type)}" draggable="false" onerror="imgFail(this)"><span class="credit">Visitor photo</span>`;
+  if(rp) return `<img src="${esc(reviewPhotoURL(rp))}" alt="Visitor photo of ${esc(x.name)}" data-type="${esc(x.type)}" draggable="false" onload="imgFit(this)" onerror="imgFail(this)"><span class="credit">Visitor photo</span>`;
   const cimg=x.cimage&&claimImg(x.cimage,x.id)?x.cimage:"";
-  if(cimg) return `<img src="${esc(cimg)}" alt="${esc(x.name)}" data-type="${esc(x.type)}" draggable="false" referrerpolicy="no-referrer" onerror="imgFail(this)"><span class="credit">Photo: ${esc(x.imgCredit&&x.imgCredit.by||"Wikimedia Commons")}${x.imgCredit&&x.imgCredit.lic?", "+esc(x.imgCredit.lic):""}</span>`;
+  if(cimg) return `<img src="${esc(cimg)}" alt="${esc(x.name)}" data-type="${esc(x.type)}" draggable="false" referrerpolicy="no-referrer" onload="imgFit(this)" onerror="imgFail(this)"><span class="credit">Photo: ${esc(x.imgCredit&&x.imgCredit.by||"Wikimedia Commons")}${x.imgCredit&&x.imgCredit.lic?", "+esc(x.imgCredit.lic):""}</span>`;
   // No representative photos, except for trails (a trail photo). Otherwise the place type shows as a label.
   const k0=x.trail?stockKey(x):null, k=k0&&claimImg("stock/"+k0,x.id)?k0:null, stock=k?`img/stock/${k}.jpg`:"";
   if(stock) return `<img src="${stock}" alt="Representative photo for ${esc(x.name)}" data-type="${esc(x.type)}" draggable="false" onerror="imgFail(this)"><span class="credit">Representative photo</span>`;
@@ -1239,7 +1243,25 @@ window.imgLoad=function(img){
 function warmShots(places){ places.forEach(p=>{ if(p.website&&!p.image){ const i=new Image(); i.referrerPolicy="no-referrer"; i.src=shotURL(p.website); } }); }
 /* A website photo that loads tiny (a logo or icon) or fails is swapped for the site's next photo.
    With none left, the place has no photo, so its card is taken out of the deck. */
-window.imgCheck=function(img){ if(img.naturalWidth<360||img.naturalHeight<200) imgBad(img); };
+window.imgCheck=function(img){
+  const w=img.naturalWidth, h=img.naturalHeight;
+  // Too small, or a small PNG (almost always a logo or graphic rather than a photo).
+  if(w<360||h<200||(/\.png(\?|$)/i.test(img.src)&&Math.max(w,h)<900)) return imgBad(img);
+  imgFit(img);
+};
+/* Fill the frame only when that barely crops or enlarges the photo. Otherwise show the whole photo,
+   with a soft blurred copy of it filling the edges, so nothing looks zoomed in. */
+window.imgFit=function(img){
+  const box=img.parentElement; if(!box) return;
+  const fw=box.clientWidth, fh=box.clientHeight, w=img.naturalWidth, h=img.naturalHeight;
+  if(!fw||!fh||!w||!h) return;
+  const cover=Math.max(fw/w,fh/h), kept=(fw/cover)*(fh/cover)/(w*h); // share of the photo still visible when filling
+  const fit=kept<0.72||cover>1.5;
+  img.classList.toggle("fit",fit);
+  let bg=box.querySelector(".photo-bg");
+  if(fit){ if(!bg){ bg=document.createElement("div"); bg.className="photo-bg"; bg.setAttribute("aria-hidden","true"); box.insertBefore(bg,img); } bg.style.backgroundImage=`url("${img.src.replace(/"/g,"%22")}")`; }
+  else if(bg) bg.remove();
+};
 window.imgBad=function(img){
   const id=img.dataset.pid, p=id&&store.nearby&&store.nearby.places.find(q=>q.id===id);
   if(!p){ imgFail(img); return; }

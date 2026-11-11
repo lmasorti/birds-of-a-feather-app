@@ -4,6 +4,7 @@
 // Guards against fetching private/internal addresses and limits time and size.
 import dns from "node:dns/promises";
 import net from "node:net";
+import sharp from "sharp";
 
 const UA = "Mozilla/5.0 (compatible; BirdsOfAFeatherBot/1.0; +https://birds-of-a-feather-app.vercel.app)";
 const cache = new Map(); // site URL -> { at, image, alts, desc }
@@ -105,18 +106,31 @@ function looksSmall(url, tag = "") {
   return !!(m && Number(m[1]) < 300);
 }
 
+// Words that suggest a photo of the space or what they serve, versus a graphic.
+const GOOD = /interior|inside|dining|restaurant|room|space|patio|terrace|bar|counter|kitchen|food|dish|plate|menu|pizza|burger|taco|sushi|ramen|noodle|coffee|latte|cafe|bakery|pastry|dessert|cocktail|drink|beer|wine|brunch|breakfast|lunch|dinner|steak|seafood|salad|sandwich|venue|stage|hall|gallery|museum|park|trail|lane|court|field|hero|slide|banner|gallery|photo|img_|dsc|pxl_|_mg_|\d{4}[-_]\d{2}/i;
+const MEH = /\.png(\?|$)|text|graphic|flyer|poster|menu[-_]?pdf|coupon|gift[-_]?card|card|map|directions|team|staff|owner|chef[-_]?portrait|headshot|press/i;
+function score(u, tag, i) {
+  let s = 10 - i; // earlier in the page is a little better (hero photos come first)
+  const hay = u + " " + tag;
+  if (GOOD.test(hay)) s += 6;
+  if (MEH.test(hay)) s -= 7;
+  if (/\.(jpe?g|webp)(\?|$)/i.test(u)) s += 3;
+  const w = Number((tag.match(/\bwidth=["']?(\d+)/i) || [])[1] || 0);
+  if (w >= 800) s += 3;
+  return s;
+}
 function findImages(html, base) {
-  const pick = metaPicker(html), out = [];
+  const pick = metaPicker(html), out = [], tags = {};
   const add = (raw, tag = "") => {
     if (!raw) return;
     const u = absolute(raw, base);
     if (!u || NOT_PHOTO.test(u) || LOGO.test(u) || LOGO.test(tag) || looksSmall(u, tag) || out.includes(u)) return;
-    out.push(u);
+    out.push(u); tags[u] = tag;
   };
   // 1) The preview image the site chose for itself.
-  add(pick(["og:image:secure_url", "og:image", "og:image:url", "twitter:image", "twitter:image:src"]));
+  add(pick(["og:image:secure_url", "og:image", "og:image:url", "twitter:image", "twitter:image:src"]), "og-preview");
   // 2) The image in its structured data (restaurants often list a photo there).
-  for (const m of html.matchAll(/"image"\s*:\s*(?:\[\s*)?(?:\{[^}]*?"url"\s*:\s*)?"(https?:[^"]+)"/gi)) add(m[1].replace(/\\\//g, "/"));
+  for (const m of html.matchAll(/"image"\s*:\s*(?:\[\s*)?(?:\{[^}]*?"url"\s*:\s*)?"(https?:[^"]+)"/gi)) add(m[1].replace(/\\\//g, "/"), "structured photo");
   // 3) Photos in the page: <img> tags (including lazy-loading attributes) and background images.
   const start = html.search(/<body\b/i);
   const body = start >= 0 ? html.slice(start) : html;
@@ -131,10 +145,41 @@ function findImages(html, base) {
       biggest = parts.length ? parts[0][0] : "";
     }
     add(biggest || src, tag);
-    if (out.length >= 6) break;
+    if (out.length >= 14) break;
   }
-  for (const m of body.matchAll(/background(?:-image)?\s*:\s*url\(\s*['"]?([^'")]+)['"]?\s*\)/gi)) { add(m[1]); if (out.length >= 6) break; }
-  return out.slice(0, 4);
+  for (const m of body.matchAll(/background(?:-image)?\s*:\s*url\(\s*['"]?([^'")]+)['"]?\s*\)/gi)) { add(m[1], "background"); if (out.length >= 16) break; }
+  // Wix sites keep their photos in page data ("uri":"abc~mv2.jpg") rather than in <img> tags.
+  const wix = new Set();
+  for (const m of html.matchAll(/"uri"\s*:\s*"([0-9a-z]+_[0-9a-f]+~mv2\.(?:jpe?g|webp))"/gi)) wix.add(m[1]);
+  for (const m of html.matchAll(/static\.wixstatic\.com\/media\/([0-9a-z]+_[0-9a-f]+(?:~|%7E)mv2\.(?:jpe?g|webp))/gi)) wix.add(m[1].replace(/%7E/i, "~"));
+  for (const f of [...wix].slice(0, 8)) add(`https://static.wixstatic.com/media/${f}/v1/fill/w_1200,h_900,al_c,q_85/${f}`, "wix photo");
+  // Best first: photos of the space or the food over graphics, text and PNG artwork.
+  return out.map((u, i) => [u, score(u, tags[u] || "", i)]).sort((a, b) => b[1] - a[1]).map((x) => x[0]).slice(0, 5);
+}
+
+// Look at the picture itself: logos and graphics are mostly see-through or a few flat colors;
+// photos of a room or a plate have hundreds of shades. Unreadable files don't count as photos.
+async function isPhoto(url) {
+  try {
+    const safe = await safeUrl(url);
+    if (!safe) return false;
+    const r = await fetch(safe, { headers: { "User-Agent": UA, Accept: "image/jpeg,image/png,image/webp;q=0.9,*/*;q=0.5" }, signal: AbortSignal.timeout(5000) });
+    if (!r.ok || Number(r.headers.get("content-length") || 0) > 8e6) return false;
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length > 8e6) return false;
+    const img = sharp(buf, { failOn: "none" });
+    const meta = await img.metadata();
+    if ((meta.width || 0) < 360 || (meta.height || 0) < 200) return false;
+    const { data } = await img.resize(64, 64, { fit: "fill" }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const counts = new Map(); let clear = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] < 200) { clear++; continue; }
+      const k = ((data[i] >> 4) << 8) | ((data[i + 1] >> 4) << 4) | (data[i + 2] >> 4);
+      counts.set(k, (counts.get(k) || 0) + 1);
+    }
+    const n = 64 * 64, top = Math.max(0, ...counts.values()) / n;
+    return clear / n < 0.15 && top < 0.35 && counts.size >= 120;
+  } catch { return false; }
 }
 
 async function infoFor(site) {
@@ -143,7 +188,14 @@ async function infoFor(site) {
   let images = [], desc = "";
   try {
     const page = await fetchHtml(site);
-    if (page) { images = findImages(page.html, page.base); desc = findDescription(page.html); }
+    if (page) {
+      desc = findDescription(page.html);
+      // Check the best candidates in order and keep up to 3 real photos.
+      for (const u of findImages(page.html, page.base).slice(0, 6)) {
+        if (await isPhoto(u)) images.push(u);
+        if (images.length >= 3) break;
+      }
+    }
   } catch { /* nothing found */ }
   const info = { at: Date.now(), image: images[0] || "", alts: images.slice(1), desc };
   cache.set(site, info);
