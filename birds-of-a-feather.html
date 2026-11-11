@@ -1,0 +1,560 @@
+<title>Birds of a Feather</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: sticky top bar; home = intro + profile + saves (left) beside a stacked swipe deck (right), then a business band; quiz replaces home as its own view */
+:root{
+  --bg:#eef0f5; --surface:#ffffff; --ink:#161d33; --muted:#5a6380; --line:#d8dce8;
+  --accent:#2f43c9; --accent-ink:#ffffff; --accent-soft:#e2e6fb;
+  --gold:#c97f0a; --gold-soft:#fbefd6; --danger:#b23a2a;
+  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --body:"Figtree",system-ui,-apple-system,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1324; --surface:#181e35; --ink:#e8ebf6; --muted:#9ba3c2; --line:#2a3252;
+  --accent:#8f9dff; --accent-ink:#0f1324; --accent-soft:#232b52;
+  --gold:#f2b445; --gold-soft:#3a2f17; --danger:#f08a76; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1324; --surface:#181e35; --ink:#e8ebf6; --muted:#9ba3c2; --line:#2a3252;
+  --accent:#8f9dff; --accent-ink:#0f1324; --accent-soft:#232b52;
+  --gold:#f2b445; --gold-soft:#3a2f17; --danger:#f08a76; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance;letter-spacing:-.01em}
+p{margin:0}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.in{max-width:1120px;margin:0 auto}
+
+/* top bar */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.top .in{display:flex;align-items:center;gap:16px;min-height:60px;flex-wrap:wrap;padding-block:8px}
+.brand{display:flex;align-items:center;gap:9px;font-family:var(--display);font-weight:700;font-size:19px;color:var(--ink);text-decoration:none;margin-right:auto}
+.brand svg{width:28px;height:28px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav{background:none;border:0;color:var(--muted);padding:7px 11px;border-radius:7px;font-weight:500;font-size:15px}
+.nav[aria-current="page"]{color:var(--ink);background:var(--accent-soft)}
+.nav:hover{color:var(--ink)}
+.btn{border:1px solid transparent;border-radius:9px;padding:9px 16px;font-weight:600;font-size:15px;background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.small{padding:6px 12px;font-size:14px}
+.who{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+.who b{color:var(--ink);font-weight:600}
+.av{width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:600;font-size:14px}
+
+/* home */
+main{padding-block:32px 48px}
+.home{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:40px;align-items:start}
+.left{display:grid;gap:28px;min-width:0}
+.eyebrow{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.hero h1{font-size:clamp(34px,5vw,54px);line-height:1.02;margin:8px 0 14px}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p{color:var(--muted);max-width:52ch;font-size:17px}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.panel h2{font-size:19px}
+.panel .hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.hint{font-size:14px;color:var(--muted)}
+.linkbtn{background:none;border:0;color:var(--accent);font-weight:600;font-size:14px;padding:0}
+.dims{display:grid;gap:12px}
+.dim .row{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);gap:8px}
+.dim .row b{color:var(--ink);font-weight:600}
+.track{position:relative;height:8px;border-radius:4px;background:var(--accent-soft);margin-top:5px}
+.track i{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;background:var(--accent);border:3px solid var(--surface);transform:translate(-50%,-50%);box-shadow:0 0 0 1px var(--accent)}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px;gap:8px}
+.ends span:last-child{text-align:right}
+.summary{margin-top:14px;font-size:15px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;list-style:none;padding:0;margin:0;counter-reset:s}
+.steps li{counter-increment:s;font-size:14px;color:var(--muted)}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:600;font-family:var(--mono);font-size:13px;margin-bottom:8px}
+.steps b{display:block;color:var(--ink);font-size:15px}
+.saves{list-style:none;margin:0;padding:0;display:grid}
+.saves li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.saves li:first-child{border-top:0}
+.saves .t{min-width:0}
+.saves .t b{display:block;font-weight:600}
+.saves .t span{color:var(--muted);font-size:13px}
+.x{background:none;border:1px solid var(--line);color:var(--muted);border-radius:7px;padding:3px 9px;font-size:13px}
+
+/* deck */
+.deckwrap{position:sticky;top:calc(env(safe-area-inset-top,0px) + 84px);display:grid;gap:14px}
+.deckhd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.deckhd h2{font-size:20px}
+.deck{position:relative;height:570px}
+.card{position:absolute;inset:0;background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:transform .25s ease,opacity .25s ease;box-shadow:0 10px 30px -18px rgba(10,15,40,.45)}
+.card.back1{transform:translateY(10px) scale(.96);opacity:.9}
+.card.back2{transform:translateY(20px) scale(.92);opacity:.7}
+.card.dragging{transition:none;cursor:grabbing}
+.card.topc{cursor:grab}
+.band{position:relative;height:132px;padding:14px 16px;display:flex;justify-content:space-between;align-items:flex-start;background-color:var(--accent-soft);background-image:repeating-radial-gradient(circle at 110% 120%,transparent 0 14px,color-mix(in srgb,var(--accent) 14%,transparent) 14px 15px)}
+.band.place{background-color:var(--gold-soft);background-image:repeating-radial-gradient(circle at -10% 120%,transparent 0 14px,color-mix(in srgb,var(--gold) 18%,transparent) 14px 15px)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--surface);color:var(--ink)}
+.chip.promo{background:var(--gold);color:var(--surface)}
+.match{text-align:right;font-family:var(--mono);line-height:1}
+.match b{display:block;font-size:34px;font-weight:500;color:var(--ink)}
+.match span{font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;font-family:var(--body);font-weight:600}
+.cbody{padding:16px 18px 18px;display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
+.cbody h3{font-size:24px;line-height:1.1}
+.meta{font-size:14px;color:var(--muted)}
+.blurb{font-size:15px}
+.why{font-size:14px;background:var(--accent-soft);border-radius:9px;padding:8px 11px}
+.why b{color:var(--accent);font-weight:600}
+.tags{display:grid;gap:6px;margin-top:auto}
+.tag{display:grid;grid-template-columns:72px 1fr;align-items:center;gap:10px;font-size:12px;color:var(--muted)}
+.tag .tr{position:relative;height:6px;background:var(--bg);border-radius:3px}
+.tag .tr span{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--muted);opacity:.55}
+.tag .tr i{position:absolute;top:50%;width:3px;height:14px;background:var(--accent);transform:translate(-50%,-50%);border-radius:2px}
+.stamp{position:absolute;top:22px;padding:4px 12px;border:3px solid;border-radius:8px;font-family:var(--display);font-weight:700;font-size:22px;opacity:0;letter-spacing:.04em;text-transform:uppercase;background:var(--surface)}
+.stamp.save{left:18px;color:var(--gold);transform:rotate(-10deg)}
+.stamp.skip{right:18px;color:var(--muted);transform:rotate(10deg)}
+.acts{display:flex;justify-content:center;gap:14px}
+.act{display:flex;align-items:center;gap:8px;border-radius:999px;padding:11px 22px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.act.save{background:var(--gold);border-color:var(--gold);color:var(--surface)}
+.act svg{width:18px;height:18px}
+.empty{position:absolute;inset:0;border:2px dashed var(--line);border-radius:18px;display:grid;place-content:center;text-align:center;gap:12px;padding:24px;color:var(--muted)}
+.empty h3{color:var(--ink);font-size:22px}
+.keys{font-size:13px;color:var(--muted);text-align:center}
+kbd{font-family:var(--mono);font-size:12px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--surface)}
+
+/* business */
+.biz{margin-top:56px;background:var(--ink);color:var(--bg);border-radius:18px;padding-block:32px}
+.biz .wrapb{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;padding-inline:28px}
+.biz h2{font-size:28px;line-height:1.1;margin:6px 0 10px}
+.biz p{opacity:.8;font-size:15px}
+.biz .eyebrow{color:inherit;opacity:.7}
+.price{border:1px solid color-mix(in srgb,var(--bg) 25%,transparent);border-radius:12px;padding:18px}
+.price b{font-family:var(--mono);font-size:32px;font-weight:500;display:block}
+.price b small{font-size:14px;opacity:.7}
+.price h3{font-size:17px;margin-bottom:6px}
+.price p{margin-top:8px}
+
+/* quiz */
+.quiz{max-width:680px;margin:0 auto;display:grid;gap:22px}
+.prog{display:flex;justify-content:space-between;font-size:14px;color:var(--muted)}
+.bar{height:6px;background:var(--accent-soft);border-radius:3px;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--accent);transition:width .25s}
+.q{font-size:clamp(26px,4vw,36px);line-height:1.15;min-height:3.5em}
+.scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.opt{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:14px 6px;display:grid;gap:6px;justify-items:center;font-size:13px;line-height:1.25;text-align:center}
+.opt b{font-family:var(--mono);font-size:20px;font-weight:500}
+.opt[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.opt:hover{border-color:var(--accent)}
+.qnav{display:flex;justify-content:space-between;gap:10px}
+.results{display:grid;gap:20px}
+.results h1{font-size:clamp(30px,4.5vw,42px)}
+.note{font-size:13px;color:var(--muted)}
+
+/* dialog */
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);padding:0;width:min(420px,calc(100% - 32px))}
+dialog::backdrop{background:rgba(10,14,30,.55)}
+.dlg{padding:22px;display:grid;gap:16px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:10px;padding:4px}
+.tab{border:0;background:none;padding:8px;border-radius:7px;font-weight:600;color:var(--muted)}
+.tab[aria-selected="true"]{background:var(--surface);color:var(--ink)}
+form{display:grid;gap:12px}
+label{display:grid;gap:5px;font-size:14px;font-weight:500}
+input{font:inherit;font-size:15px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);width:100%}
+.err{color:var(--danger);font-size:14px;min-height:0}
+.or{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.dlghd{display:flex;justify-content:space-between;align-items:center}
+.dlghd h2{font-size:22px}
+.close{background:none;border:0;color:var(--muted);font-size:22px;line-height:1;padding:4px 8px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:20}
+footer{padding-block:0 32px;font-size:13px;color:var(--muted)}
+
+@media (max-width:900px){
+  .home{grid-template-columns:minmax(0,1fr)}
+  .deckwrap{position:static;max-width:440px;width:100%;margin:0 auto;order:-1}
+  .left{order:0}
+  .biz .wrapb{grid-template-columns:minmax(0,1fr);padding-inline:20px}
+}
+@media (max-width:560px){
+  .steps{grid-template-columns:minmax(0,1fr)}
+  .deck{height:560px}
+  .opt{font-size:11px;padding:12px 2px}
+  .top .in{gap:8px}
+  .hero h1{font-size:34px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<header class="top gut">
+  <div class="in">
+    <a class="brand" href="#discover" aria-label="Birds of a Feather home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M26 5C15 6 7 13 6 25l2 2c3-9 8-14 14-17-5 4-9 9-11 15 9-1 15-9 15-20z" fill="var(--accent)"/><path d="M6 25c2-7 6-12 12-16" stroke="var(--surface)" stroke-width="1.6" fill="none"/></svg>
+      Birds of a Feather
+    </a>
+    <nav aria-label="Main">
+      <button class="nav" data-go="discover">Discover</button>
+      <button class="nav" data-go="quiz">Personality quiz</button>
+    </nav>
+    <div id="acct"></div>
+  </div>
+</header>
+
+<main class="gut">
+  <div class="in">
+    <section id="view-home" class="home" hidden>
+      <div class="left">
+        <div class="hero">
+          <span class="eyebrow">Local places and events, matched to you</span>
+          <h1>Find the spots where <em>your kind of people</em> already hang out.</h1>
+          <p>Take a two-minute personality quiz, then swipe through cafés, trivia nights, trails and classes near you, ranked by how well they fit the way you like to spend time.</p>
+          <div class="cta" id="hero-cta"></div>
+        </div>
+
+        <div class="panel" id="profile"></div>
+
+        <div class="panel">
+          <div class="hd"><h2>How it works</h2></div>
+          <ol class="steps">
+            <li><b>Create an account</b>Free for everyone. Just your name, email and ZIP code.</li>
+            <li><b>Take the quiz</b>15 quick statements score you on five dimensions, from social energy to structure.</li>
+            <li><b>Swipe your deck</b>Save what fits. Every save tunes your deck a little more.</li>
+          </ol>
+        </div>
+
+        <div class="panel">
+          <div class="hd"><h2>Your saves</h2><span class="hint" id="savecount"></span></div>
+          <ul class="saves" id="saves"></ul>
+        </div>
+      </div>
+
+      <aside class="deckwrap" aria-label="Swipe deck">
+        <div class="deckhd"><h2>Your deck</h2><span class="hint" id="deckcount"></span></div>
+        <div class="deck" id="deck"></div>
+        <div class="acts">
+          <button class="act" id="btn-skip" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Skip</button>
+          <button class="act save" id="btn-save" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z" fill="currentColor"/></svg>Save</button>
+        </div>
+        <p class="keys">Drag the card, or press <kbd>←</kbd> to skip and <kbd>→</kbd> to save</p>
+      </aside>
+    </section>
+
+    <section id="view-quiz" class="quiz" hidden></section>
+
+  </div>
+</main>
+<footer class="gut"><div class="in">Preview build. The places and events shown are samples, not real venues. Accounts and quiz results are saved in this browser only, and passwords are never stored.</div></footer>
+
+<dialog id="dlg" aria-labelledby="dlg-title">
+  <div class="dlg">
+    <div class="dlghd"><h2 id="dlg-title">Welcome</h2><button class="close" id="dlg-close" aria-label="Close" type="button">×</button></div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tab-new" type="button" aria-selected="true">Create account</button>
+      <button class="tab" role="tab" id="tab-in" type="button" aria-selected="false">Log in</button>
+    </div>
+    <form id="f-new" novalidate>
+      <label>First name<input id="n-name" autocomplete="given-name" required></label>
+      <label>Email<input id="n-email" type="email" autocomplete="email" required></label>
+      <label>Password<input id="n-pass" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label>ZIP code<input id="n-zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" required></label>
+      <p class="err" id="n-err" role="alert"></p>
+      <button class="btn" type="submit">Create account</button>
+    </form>
+    <form id="f-in" novalidate hidden>
+      <label>Email<input id="i-email" type="email" autocomplete="email" required></label>
+      <label>Password<input id="i-pass" type="password" autocomplete="current-password" required></label>
+      <p class="err" id="i-err" role="alert"></p>
+      <button class="btn" type="submit">Log in</button>
+    </form>
+    <div class="or">or</div>
+    <button class="btn ghost" id="demo" type="button">Use the demo account</button>
+  </div>
+</dialog>
+
+<script>
+const DIMS=[
+ {name:"Social energy",short:"Social",lo:"Small groups, quiet",hi:"Big crowds, lively",pl:"quiet and small-group",ph:"lively and social"},
+ {name:"Novelty",short:"Novelty",lo:"Favorite regulars",hi:"Always trying new things",pl:"a reliable regular",ph:"something new"},
+ {name:"Pace",short:"Pace",lo:"Slow and relaxed",hi:"Active and high-energy",pl:"slow and relaxed",ph:"active"},
+ {name:"Setting",short:"Outdoors",lo:"Indoors, cozy",hi:"Outdoors",pl:"cozy indoors",ph:"outdoors"},
+ {name:"Structure",short:"Structure",lo:"Spontaneous drop-ins",hi:"Planned events",pl:"drop in anytime",ph:"a set plan"}
+];
+const Q=[
+ ["I feel energized after spending time in a big, lively crowd.",0,0],
+ ["I like places where it's easy to start conversations with strangers.",0,0],
+ ["My ideal night out is with one or two close friends somewhere quiet.",0,1],
+ ["I like trying places I've never been before.",1,0],
+ ["I'm drawn to unusual activities, like a pottery class or a silent disco.",1,0],
+ ["Once I find a spot I like, I go back to it again and again.",1,1],
+ ["I'd rather do something active, like climbing or dancing, than sit and talk.",2,0],
+ ["I like places with a lot going on: music, games, movement.",2,0],
+ ["A perfect afternoon is slow and relaxed, like reading in a café.",2,1],
+ ["Most days I'd pick a park or trail over an indoor venue.",3,0],
+ ["Being outside makes almost any plan better for me.",3,0],
+ ["I'm happiest in cozy indoor spaces.",3,1],
+ ["I like events with a clear start time and plan, like trivia or a class.",4,0],
+ ["Having an activity to focus on makes it easier for me to meet people.",4,0],
+ ["I prefer dropping in somewhere whenever I feel like it.",4,1]
+];
+const ORDER=[0,3,6,9,12,1,4,7,10,13,2,5,8,11,14];
+const SCALE=["Strongly disagree","Disagree","Neutral","Agree","Strongly agree"];
+const L=[
+ {id:"trivia",name:"Thursday Trivia at The Copper Kettle",kind:"Event",when:"Thu · 7:30 PM",area:"Old Mill District",dist:"0.6 mi",tags:[80,40,45,10,90],blurb:"Teams of up to six, three rounds, and a prize for the best team name."},
+ {id:"inkwell",name:"Inkwell Board Game Café",kind:"Place",when:"Open until 11 PM",area:"Elm Street",dist:"0.9 mi",tags:[30,35,15,10,20],blurb:"A wall of 400 games, good tea, and staff who will teach you any of them."},
+ {id:"hike",name:"Sunrise Ridge Hike Club",kind:"Event",when:"Sat · 6:15 AM",area:"Ridge Trailhead",dist:"4.2 mi",tags:[45,50,75,95,80],blurb:"A steady four-mile loop to the overlook, with coffee at the top."},
+ {id:"pottery",name:"Wheel & Kiln: Intro to Pottery",kind:"Event",when:"Sun · 2:00 PM",area:"Harbor Arts Building",dist:"1.8 mi",tags:[40,85,30,15,85],blurb:"Two hours on the wheel. You leave with a bowl, glazed and fired the next week.",promoted:true},
+ {id:"climb",name:"Basecamp Climbing Gym",kind:"Place",when:"Open until 10 PM",area:"Rail Yard",dist:"2.1 mi",tags:[50,55,90,15,40],blurb:"Bouldering walls reset weekly, with a beginner area and rental shoes."},
+ {id:"disco",name:"Riverside Silent Disco",kind:"Event",when:"Fri · 9:00 PM",area:"River Walk",dist:"1.3 mi",tags:[85,90,85,70,75],blurb:"Three DJs, three headphone channels, one very loud-looking quiet crowd."},
+ {id:"books",name:"Second Chapter Books",kind:"Place",when:"Open until 8 PM",area:"Main & 3rd",dist:"0.4 mi",tags:[15,30,10,5,10],blurb:"Used books, deep armchairs, and a cat named Dewey who runs the place."},
+ {id:"market",name:"Night Market on 5th",kind:"Event",when:"Sat · 5–10 PM",area:"5th Street",dist:"0.8 mi",tags:[80,75,50,85,45],blurb:"Forty food stalls, local makers and live music under string lights.",promoted:true},
+ {id:"salsa",name:"Salsa Basics for Beginners",kind:"Event",when:"Wed · 7:00 PM",area:"Studio Ocho",dist:"1.5 mi",tags:[70,70,80,10,90],blurb:"No partner needed. Rotate partners every song for the full hour."},
+ {id:"volley",name:"Lantern Park Pickup Volleyball",kind:"Place",when:"Daily until dusk",area:"Lantern Park",dist:"1.1 mi",tags:[65,30,85,95,20],blurb:"Sand courts with a standing game most evenings. Show up and call next."},
+ {id:"hollow",name:"Hollow Oak Coffee",kind:"Place",when:"Open until 6 PM",area:"Elm Street",dist:"0.7 mi",tags:[35,20,10,30,5],blurb:"A small roaster with a back patio and the best window seats in town."},
+ {id:"openmic",name:"Open Mic at The Linden Room",kind:"Event",when:"Tue · 8:00 PM",area:"Linden Ave",dist:"1.0 mi",tags:[70,65,35,10,70],blurb:"Sign-up at 7:30. Songs, stand-up and poetry, five minutes each."},
+ {id:"garden",name:"Community Garden Volunteer Morning",kind:"Event",when:"Sat · 9:00 AM",area:"Westside Garden",dist:"2.4 mi",tags:[55,45,55,90,80],blurb:"Planting, weeding and a potluck lunch with the regulars."},
+ {id:"pixel",name:"Pixel & Pint Arcade Bar",kind:"Place",when:"Open until 1 AM",area:"Rail Yard",dist:"2.0 mi",tags:[75,50,60,5,15],blurb:"Sixty classic cabinets, free play, and a long list of local beers.",promoted:true},
+ {id:"sketch",name:"Sketch Club at the Museum",kind:"Event",when:"Thu · 6:00 PM",area:"City Art Museum",dist:"1.6 mi",tags:[35,70,20,10,85],blurb:"Bring a pencil. A guide picks three works and everyone draws for an hour."}
+];
+const DEMO_ANS=[4,5,2,5,4,2,3,3,3,2,2,4,5,4,2];
+
+/* ---------- state ---------- */
+const blank=()=>({answers:null,scores:[50,50,50,50,50],swiped:{},saved:[]});
+let store={current:null,users:{},guest:blank()};
+try{const s=JSON.parse(localStorage.getItem("bof-app")||"null"); if(s&&s.users&&s.guest) store=s;}catch(e){}
+function save(){try{localStorage.setItem("bof-app",JSON.stringify(store));}catch(e){}}
+const me=()=>store.current&&store.users[store.current]?store.users[store.current]:store.guest;
+const acct=()=>store.current?store.users[store.current]:null;
+
+function scoreAnswers(a){
+  return DIMS.map((_,d)=>{let sum=0; Q.forEach((q,i)=>{if(q[1]===d) sum+=q[2]?6-a[i]:a[i];}); return Math.round((sum-3)/12*100);});
+}
+const match=(u,t)=>Math.round(100-u.reduce((s,x,i)=>s+Math.abs(x-t[i]),0)/5);
+function why(p,t){
+  if(!p.answers) return `<b>Take the quiz</b> to see why places fit you.`;
+  const o=p.scores.map((s,i)=>[Math.abs(s-t[i]),i]).sort((a,b)=>a[0]-b[0]).slice(0,2);
+  const ph=o.map(([,i])=>t[i]>=50?DIMS[i].ph:DIMS[i].pl);
+  return `<b>Close to you on ${DIMS[o[0][1]].short} and ${DIMS[o[1][1]].short}:</b> ${ph[0]}, ${ph[1]}.`;
+}
+function summary(s){
+  const hi=[],lo=[];
+  const H=["lively crowds","new and unusual places","active, high-energy plans","being outdoors","planned events with a clear start time"];
+  const W=["quiet, small-group settings","your favorite regular spots","slow, relaxed afternoons","cozy indoor spaces","dropping in whenever you feel like it"];
+  s.forEach((v,i)=>{if(v>=65) hi.push(H[i]); else if(v<=35) lo.push(W[i]);});
+  const j=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
+  if(!hi.length&&!lo.length) return "You're flexible: no strong pull on any dimension, so your deck stays varied.";
+  if(hi.length&&lo.length) return `You love ${j(hi)}, and you're happiest with ${j(lo)}.`;
+  if(hi.length) return `You light up around ${j(hi)}.`;
+  return `You're happiest with ${j(lo)}.`;
+}
+function deck(){
+  const p=me();
+  const rem=L.filter(x=>!p.swiped[x.id]).map(x=>({...x,m:match(p.scores,x.tags)}));
+  const by=(a,b)=>b.m-a.m;
+  const promos=rem.filter(x=>x.promoted&&x.m>=60).sort(by);
+  const org=rem.filter(x=>!(x.promoted&&x.m>=60)).sort(by);
+  const out=[]; let i=0;
+  while(org.length){ if(i%5===2&&promos.length) out.push({...promos.shift(),promo:true}); else out.push(org.shift()); i++; }
+  return out;
+}
+
+/* ---------- render ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function dimBars(s){
+  return `<div class="dims">${DIMS.map((d,i)=>`<div class="dim"><div class="row"><b>${d.name}</b><span>${Math.round(s[i])}</span></div><div class="track"><i style="left:${s[i]}%"></i></div><div class="ends"><span>${d.lo}</span><span>${d.hi}</span></div></div>`).join("")}</div>`;
+}
+function renderAcct(){
+  const a=acct();
+  $("acct").innerHTML=a
+    ? `<div class="who"><span class="av" aria-hidden="true">${esc(a.name[0].toUpperCase())}</span><span>Hi, <b>${esc(a.name)}</b></span><button class="btn ghost small" id="logout" type="button">Log out</button></div>`
+    : `<div class="who"><button class="btn ghost small" data-open="in" type="button">Log in</button><button class="btn small" data-open="new" type="button">Sign up</button></div>`;
+  const cta=$("hero-cta"), p=me();
+  cta.innerHTML=(a?"":`<button class="btn" data-open="new" type="button">Create your free account</button>`)+
+    `<button class="btn ${a?"":"ghost"}" data-go="quiz" type="button">${p.answers?"Retake the quiz":"Take the 2-minute quiz"}</button>`;
+}
+function renderProfile(){
+  const p=me(), a=acct();
+  $("profile").innerHTML=`<div class="hd"><h2>${a?esc(a.name)+"'s flock profile":"Your flock profile"}</h2>${p.answers?`<button class="linkbtn" data-go="quiz" type="button">Retake quiz</button>`:""}</div>`+
+    dimBars(p.scores)+
+    `<p class="summary">${p.answers?summary(p.scores):`Everyone starts at 50 on each dimension until they take the quiz. <button class="linkbtn" data-go="quiz" type="button">Take it now</button>`}</p>`;
+}
+function renderSaves(){
+  const p=me();
+  $("savecount").textContent=p.saved.length?`${p.saved.length} saved`:"";
+  $("saves").innerHTML=p.saved.length?p.saved.map(id=>{const x=L.find(l=>l.id===id); return x?`<li><div class="t"><b>${esc(x.name)}</b><span>${x.kind} · ${x.when} · ${x.dist}</span></div><button class="x" data-unsave="${x.id}" type="button" aria-label="Remove ${esc(x.name)}">Remove</button></li>`:""}).join("")
+    :`<li class="hint">Swipe right on a card to save it here.</li>`;
+}
+let current=[];
+function cardHTML(x,cls){
+  const p=me();
+  return `<article class="card ${cls}" data-id="${x.id}" aria-label="${esc(x.name)}">
+    <div class="band ${x.kind==="Place"?"place":""}">
+      <div class="chips"><span class="chip">${x.kind}</span>${x.promo?`<span class="chip promo">Promoted</span>`:""}</div>
+      <div class="match"><b>${x.m}</b><span>% match</span></div>
+      <span class="stamp save">Save</span><span class="stamp skip">Skip</span>
+    </div>
+    <div class="cbody">
+      <h3>${esc(x.name)}</h3>
+      <p class="meta">${x.when} · ${x.area} · ${x.dist}</p>
+      <p class="blurb">${esc(x.blurb)}</p>
+      <p class="why">${why(p,x.tags)}</p>
+      <div class="tags" aria-label="Personality tags; blue marker is you">${DIMS.map((d,i)=>`<div class="tag"><span>${d.short}</span><div class="tr"><span style="width:${x.tags[i]}%"></span><i style="left:${p.scores[i]}%"></i></div></div>`).join("")}</div>
+    </div>
+  </article>`;
+}
+function renderDeck(){
+  current=deck();
+  const el=$("deck");
+  $("deckcount").textContent=current.length?`${current.length} left`:"";
+  $("btn-skip").disabled=$("btn-save").disabled=!current.length;
+  if(!current.length){
+    el.innerHTML=`<div class="empty"><h3>You've seen every listing</h3><p>New places and events are added every week.</p><div><button class="btn ghost" id="restart" type="button">Start the deck over</button></div></div>`;
+    return;
+  }
+  el.innerHTML=current.slice(0,3).map((x,i)=>cardHTML(x,["topc","back1","back2"][i])).reverse().join("");
+  bindDrag(el.querySelector(".topc"));
+}
+function renderAll(){renderAcct();renderProfile();renderSaves();renderDeck();}
+
+/* ---------- swiping ---------- */
+let busy=false;
+function commit(dir){
+  if(busy||!current.length) return;
+  busy=true;
+  const x=current[0], card=$("deck").querySelector(".topc");
+  if(card){card.style.transform=`translateX(${dir==="save"?130:-130}%) rotate(${dir==="save"?18:-18}deg)`;card.style.opacity="0";}
+  setTimeout(()=>{
+    const p=me();
+    p.swiped[x.id]=dir;
+    if(dir==="save"){
+      if(!p.saved.includes(x.id)) p.saved.unshift(x.id);
+      p.scores=p.scores.map((s,i)=>Math.round((s+0.05*(x.tags[i]-s))*10)/10);
+    }
+    save(); busy=false; renderProfile(); renderSaves(); renderDeck();
+    if(dir==="save") toast(`Saved ${x.name}`);
+  },reduce()?0:230);
+}
+const reduce=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+function bindDrag(card){
+  if(!card) return;
+  let sx=0,dx=0,on=false;
+  const st=card.querySelectorAll(".stamp");
+  card.addEventListener("pointerdown",e=>{if(e.button!==0)return;on=true;sx=e.clientX;dx=0;card.setPointerCapture(e.pointerId);card.classList.add("dragging");});
+  card.addEventListener("pointermove",e=>{if(!on)return;dx=e.clientX-sx;card.style.transform=`translateX(${dx}px) rotate(${dx/18}deg)`;st[0].style.opacity=Math.max(0,Math.min(1,dx/90));st[1].style.opacity=Math.max(0,Math.min(1,-dx/90));});
+  const end=()=>{if(!on)return;on=false;card.classList.remove("dragging");
+    if(Math.abs(dx)>100) commit(dx>0?"save":"skip");
+    else{card.style.transform="";st.forEach(s=>s.style.opacity=0);}};
+  card.addEventListener("pointerup",end);card.addEventListener("pointercancel",end);
+}
+$("btn-save").onclick=()=>commit("save");
+$("btn-skip").onclick=()=>commit("skip");
+document.addEventListener("keydown",e=>{
+  if(view!=="discover"||$("dlg").open||/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if(e.key==="ArrowRight"){e.preventDefault();commit("save");}
+  if(e.key==="ArrowLeft"){e.preventDefault();commit("skip");}
+});
+
+/* ---------- quiz ---------- */
+let qi=0, qa=[];
+function startQuiz(){qi=0;qa=new Array(15).fill(null);renderQuiz();}
+function renderQuiz(){
+  const v=$("view-quiz");
+  if(qi>=15){ return renderResults(); }
+  const idx=ORDER[qi], q=Q[idx];
+  v.innerHTML=`<div class="prog"><span>Question ${qi+1} of 15</span><span>About ${Math.max(1,Math.ceil((15-qi)*8/60))} min left</span></div>
+    <div class="bar"><span style="width:${qi/15*100}%"></span></div>
+    <h1 class="q">${esc(q[0])}</h1>
+    <div class="scale" role="group" aria-label="How much do you agree?">${SCALE.map((s,i)=>`<button class="opt" type="button" data-ans="${i+1}" aria-pressed="${qa[idx]===i+1}"><b>${i+1}</b>${s}</button>`).join("")}</div>
+    <div class="qnav"><button class="btn ghost" id="q-back" type="button" ${qi===0?"disabled":""}>Back</button><button class="btn ghost" data-go="discover" type="button">Exit quiz</button></div>`;
+  v.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{qa[idx]=+b.dataset.ans;qi++;renderQuiz();});
+  $("q-back").onclick=()=>{if(qi>0){qi--;renderQuiz();}};
+}
+function renderResults(){
+  const p=me();
+  p.answers=qa.slice(); p.scores=scoreAnswers(p.answers); p.swiped={}; save();
+  const a=acct();
+  $("view-quiz").innerHTML=`<div class="results">
+    <span class="eyebrow">Your results</span>
+    <h1>${summary(p.scores)}</h1>
+    <div class="panel">${dimBars(p.scores)}</div>
+    <div class="cta"><button class="btn" data-go="discover" type="button">Open my deck</button><button class="btn ghost" id="retake" type="button">Retake the quiz</button>${a?"":`<button class="btn ghost" data-open="new" type="button">Create an account to keep these</button>`}</div>
+    <p class="note">Your deck has been re-ranked from these scores. Every card you save nudges them 5% toward that place, so the deck keeps learning.</p>
+  </div>`;
+  $("retake").onclick=startQuiz;
+  renderAcct();
+}
+
+/* ---------- views ---------- */
+let view="discover";
+function show(v){
+  view=v==="quiz"?"quiz":"discover";
+  $("view-home").hidden=view!=="discover";
+  $("view-quiz").hidden=view!=="quiz";
+  document.querySelectorAll(".nav[data-go]").forEach(n=>n.setAttribute("aria-current",n.dataset.go===view?"page":"false"));
+  if(view==="quiz") startQuiz(); else renderAll();
+  window.scrollTo(0,0);
+}
+function go(v){ if(location.hash==="#"+v) show(v); else location.hash=v; }
+addEventListener("hashchange",()=>show(location.hash.slice(1)));
+
+/* ---------- account dialog ---------- */
+const dlg=$("dlg");
+function openDlg(mode){
+  setTab(mode); $("n-err").textContent=$("i-err").textContent="";
+  try{dlg.showModal();}catch(e){dlg.setAttribute("open","");}
+  (mode==="new"?$("n-name"):$("i-email")).focus();
+}
+function setTab(mode){
+  $("tab-new").setAttribute("aria-selected",mode==="new");
+  $("tab-in").setAttribute("aria-selected",mode!=="new");
+  $("f-new").hidden=mode!=="new"; $("f-in").hidden=mode==="new";
+  $("dlg-title").textContent=mode==="new"?"Join the flock":"Welcome back";
+}
+$("tab-new").onclick=()=>setTab("new");
+$("tab-in").onclick=()=>setTab("in");
+$("dlg-close").onclick=()=>dlg.close();
+const okEmail=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+function signIn(email,msg){store.current=email;save();dlg.close();renderAll();toast(msg);}
+$("f-new").addEventListener("submit",e=>{
+  e.preventDefault();
+  const name=$("n-name").value.trim(), email=$("n-email").value.trim().toLowerCase(), pass=$("n-pass").value, zip=$("n-zip").value.trim();
+  const err=!name?"Enter your first name.":!okEmail(email)?"Enter a valid email address, like name@example.com.":pass.length<8?"Use a password with at least 8 characters.":!/^\d{5}$/.test(zip)?"Enter a 5-digit ZIP code.":store.users[email]?"There's already an account with that email here. Log in instead.":"";
+  if(err){$("n-err").textContent=err;return;}
+  const g=store.guest;
+  store.users[email]={name,email,zip,answers:g.answers,scores:g.scores.slice(),swiped:{...g.swiped},saved:g.saved.slice()};
+  store.guest=blank();
+  $("f-new").reset();
+  signIn(email,`Welcome, ${name}. Your account is ready.`);
+  if(!me().answers) setTimeout(()=>go("quiz"),400);
+});
+$("f-in").addEventListener("submit",e=>{
+  e.preventDefault();
+  const email=$("i-email").value.trim().toLowerCase(), pass=$("i-pass").value;
+  if(email==="demo@demo.com"){ demo(); return; }
+  const err=!okEmail(email)?"Enter a valid email address.":!pass?"Enter your password.":!store.users[email]?"No account with that email in this browser. Create one first.":"";
+  if(err){$("i-err").textContent=err;return;}
+  $("f-in").reset();
+  signIn(email,`Welcome back, ${store.users[email].name}.`);
+});
+function demo(){
+  if(!store.users["demo@demo.com"]){
+    store.users["demo@demo.com"]={name:"Demo",email:"demo@demo.com",zip:"00000",answers:DEMO_ANS.slice(),scores:scoreAnswers(DEMO_ANS),swiped:{},saved:[]};
+  }
+  $("f-in").reset();
+  signIn("demo@demo.com","Logged in to the demo account.");
+}
+$("demo").onclick=demo;
+
+/* ---------- delegated clicks ---------- */
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-go],[data-open],[data-unsave],#logout,#restart");
+  if(!t) return;
+  if(t.dataset.go) go(t.dataset.go);
+  else if(t.dataset.open) openDlg(t.dataset.open);
+  else if(t.dataset.unsave){const p=me();p.saved=p.saved.filter(i=>i!==t.dataset.unsave);save();renderSaves();}
+  else if(t.id==="logout"){store.current=null;save();renderAll();toast("Logged out.");}
+  else if(t.id==="restart"){me().swiped={};save();renderDeck();}
+});
+let tt;
+function toast(m){let el=document.querySelector(".toast");if(!el){el=document.createElement("div");el.className="toast";el.setAttribute("role","status");document.body.appendChild(el);}el.textContent=m;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,2400);}
+
+show(location.hash.slice(1)||"discover");
+</script>

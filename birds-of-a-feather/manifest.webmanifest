@@ -1,0 +1,12 @@
+{
+  "name": "Birds of a Feather",
+  "short_name": "Birds of a Feather",
+  "description": "Find restaurants, cafés, bars, trails and things to do near you that match your personality.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#faf5ef",
+  "theme_color": "#c9572e",
+  "icons": [
+    { "src": "/icon-512.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

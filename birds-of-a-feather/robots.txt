@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://birds-of-a-feather-app.vercel.app/sitemap.xml

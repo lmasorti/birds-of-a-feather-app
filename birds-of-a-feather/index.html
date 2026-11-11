@@ -1,0 +1,1351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Birds of a Feather | Find Places Near You That Match Your Personality</title>
+<meta name="description" content="Birds of a Feather finds cafés, trails, pubs, museums and things to do near you, ranked by a 2-minute personality quiz. Swipe to save places, read reviews and get directions.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://birds-of-a-feather-app.vercel.app/">
+<meta name="theme-color" content="#faf5ef">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="application-name" content="Birds of a Feather">
+<meta name="apple-mobile-web-app-title" content="Birds of a Feather">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Birds of a Feather">
+<meta property="og:title" content="Birds of a Feather: find places near you that fit your personality">
+<meta property="og:description" content="Take a 2-minute personality quiz, then swipe through real places near you that match the way you like to spend time.">
+<meta property="og:url" content="https://birds-of-a-feather-app.vercel.app/">
+<meta property="og:image" content="https://birds-of-a-feather-app.vercel.app/img/arboretum.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Birds of a Feather: find places near you that fit your personality">
+<meta name="twitter:description" content="Take a 2-minute personality quiz, then swipe through real places near you that match the way you like to spend time.">
+<meta name="twitter:image" content="https://birds-of-a-feather-app.vercel.app/img/arboretum.jpg">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://birds-of-a-feather-app.vercel.app/#website",
+      "name": "Birds of a Feather",
+      "alternateName": ["Birds of a Feather app", "BirdsOfAFeather", "Birds of a Feather places"],
+      "url": "https://birds-of-a-feather-app.vercel.app/",
+      "description": "Birds of a Feather finds restaurants, cafés, bars, trails and things to do near you that match your personality.",
+      "publisher": { "@id": "https://birds-of-a-feather-app.vercel.app/#org" }
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://birds-of-a-feather-app.vercel.app/#org",
+      "name": "Birds of a Feather",
+      "url": "https://birds-of-a-feather-app.vercel.app/",
+      "logo": "https://birds-of-a-feather-app.vercel.app/icon-512.svg"
+    },
+    {
+      "@type": "WebApplication",
+      "name": "Birds of a Feather",
+      "url": "https://birds-of-a-feather-app.vercel.app/",
+      "applicationCategory": "LifestyleApplication",
+      "operatingSystem": "Any",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    }
+  ]
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: quiet top bar; Discover is one centered column (card + two buttons) filling the screen; Saved and You are simple single-column pages */
+:root{
+  --bg:#faf5ef; --surface:#fffdf9; --ink:#2a201a; --muted:#857469; --line:#ece2d6;
+  --accent:#c9572e; --accent-ink:#fffdf9; --soft:#f4e8dc;
+  --display:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#1c1613; --surface:#262019; --ink:#f3ebe2; --muted:#b2a497; --line:#3a312a;
+  --accent:#ee8a5e; --accent-ink:#1c1613; --soft:#30271f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1c1613; --surface:#262019; --ink:#f3ebe2; --muted:#b2a497; --line:#3a312a;
+  --accent:#ee8a5e; --accent-ink:#1c1613; --soft:#30271f; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;min-height:100dvh;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+h1,h2,h3{font-family:var(--display);font-weight:600;margin:0;letter-spacing:-.01em;text-wrap:balance}
+p{margin:0}
+button{font:inherit;cursor:pointer;color:inherit}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+.gut{padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+
+/* top bar */
+.top{padding-top:env(safe-area-inset-top,0px)}
+.top .in{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:12px;min-height:64px;flex-wrap:wrap}
+.brand{font-family:var(--display);font-size:20px;font-weight:600;text-decoration:none;margin-right:auto;display:flex;align-items:center;gap:8px}
+.brand i{width:9px;height:9px;border-radius:50%;background:var(--accent);display:inline-block}
+nav{display:flex;gap:2px}
+.nav{background:none;border:0;padding:8px 12px;border-radius:999px;color:var(--muted);font-size:15px}
+.nav[aria-current="page"]{color:var(--ink);background:var(--soft)}
+.nav:hover{color:var(--ink)}
+.pill{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:500}
+.pill.solid{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.who{display:flex;align-items:center;gap:8px}
+
+main{flex:1;display:flex}
+.view{flex:1;width:100%}
+
+/* discover: centered */
+#v-discover{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:14px;padding-block:8px 18px}
+.deck{position:relative;width:min(380px,100%);height:min(580px,calc(100dvh - 330px));min-height:400px}
+.near{display:flex;align-items:center;justify-content:center;gap:8px 12px;flex-wrap:wrap;font-size:14px;color:var(--muted);text-align:center;min-height:34px}
+.near b{color:var(--ink);font-weight:600}
+.near .lnk{background:none;border:0;padding:0;color:var(--accent);font-weight:600;font-size:14px}
+.near .lnk:disabled{color:var(--muted);cursor:default}
+.near .lnk.muted{color:var(--muted)}
+.loc-pill{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;max-width:100%;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;box-shadow:0 1px 0 var(--line)}
+.loc-pill:hover{border-color:var(--accent)}
+.loc-pill svg{width:16px;height:16px;color:var(--accent)}
+.loc-pill .lp-label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.loc-pill b{font-weight:600}
+.loc-pill .lp-approx{font-size:12px;color:var(--muted);background:var(--soft);border-radius:999px;padding:1px 8px}
+.loc-pill .lp-chg{color:var(--accent);font-weight:600}
+.near .lnk svg{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
+.filters{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%;max-width:640px}
+.filters .chip-wrap{flex-basis:100%;position:relative;min-width:0;display:flex;justify-content:center}
+.chip-wrap::before,.chip-wrap::after{content:"";position:absolute;top:0;bottom:4px;width:28px;pointer-events:none;opacity:0;transition:opacity .2s}
+.chip-wrap::before{left:0;background:linear-gradient(90deg,var(--bg),transparent)}
+.chip-wrap::after{right:0;background:linear-gradient(270deg,var(--bg),transparent)}
+.chip-wrap.more-left::before,.chip-wrap.more-right::after{opacity:1}
+.sort-seg button{font-size:12.5px}
+.chip-row{display:flex;gap:6px;overflow-x:auto;max-width:100%;padding:2px 2px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chip-row::-webkit-scrollbar{display:none}
+.fchip{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+.fchip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.near > form,.near > .loc-results,.near > .loc-row{flex-basis:100%;display:flex;justify-content:center}
+.near > .loc-results{display:grid;justify-items:center}
+.near > span{display:inline}
+.loc-form{display:flex;gap:8px;width:min(380px,100%)}
+.loc-form input{flex:1;min-width:0;padding:9px 12px}
+.loc-row{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.loc-results{display:grid;gap:6px;width:min(380px,100%)}
+.loc-opt{display:grid;gap:2px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 12px;cursor:pointer}
+.loc-opt:hover{border-color:var(--accent)}
+.loc-opt b{font-weight:600;color:var(--ink)}
+.loc-opt span{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph{width:100%;height:100%;display:grid;place-items:center;background:radial-gradient(120% 90% at 20% 10%,var(--soft),var(--bg) 70%)}
+.ph span{font-family:var(--display);font-size:42px;color:var(--accent);opacity:.85;padding:0 20px;text-align:center;line-height:1.1}
+.src{font-size:12.5px;color:var(--muted);text-decoration:none}
+.src:hover{text-decoration:underline}
+.card{position:absolute;inset:0;background:var(--surface);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 0 var(--line),0 18px 40px -24px rgba(60,35,20,.45);touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:transform .28s ease,opacity .28s ease}
+.card.b1{transform:translateY(12px) scale(.95);opacity:.6}
+.card.b2{transform:translateY(24px) scale(.9);opacity:0}
+.card.top{cursor:grab}
+.card.drag{transition:none;cursor:grabbing}
+.photo{position:relative;flex:1 1 58%;min-height:0;background:var(--soft)}
+.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.photo::before{content:attr(data-type);position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-size:38px;color:var(--accent);opacity:.8;padding:0 20px;text-align:center;background:radial-gradient(120% 90% at 20% 10%,var(--soft),var(--bg) 70%)}
+.photo img.pending{visibility:hidden}
+.photo .credit{position:absolute;right:8px;bottom:6px;font-size:10px;background:rgba(255,253,249,.85);color:#2a201a;padding:1px 6px;border-radius:6px}
+.allergy{font-size:13px;color:#8a2c12;background:#fde9e0;border-radius:8px;padding:5px 9px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .allergy{color:#ffd0bf;background:#4a2418}}
+:root[data-theme="dark"] .allergy{color:#ffd0bf;background:#4a2418}
+.seg{display:inline-flex;background:var(--soft);border-radius:999px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 0 var(--line)}
+.mode-pick{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.chips-grid{display:flex;flex-wrap:wrap;gap:8px}
+.chip-btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:9px 16px;font-size:15px;cursor:pointer;color:var(--ink)}
+.chip-btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.rate-list{display:grid;gap:8px}
+.rate-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--surface);border-radius:12px;padding:8px 10px 8px 14px;box-shadow:0 1px 0 var(--line)}
+.rate-row > span{font-weight:500}
+.rate-row .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.sub-h{font-size:24px;margin-top:10px}
+@media (min-width:900px){
+  .deck{width:min(500px,40vw);height:min(780px,calc(100dvh - 375px));min-height:400px}
+  .info h3{font-size:26px}
+  .act{width:76px;height:76px}
+  .act.small{width:58px;height:58px}
+}
+.photo .tag{position:absolute;left:14px;top:14px;background:rgba(255,253,249,.92);color:#2a201a;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px}
+.photo .pct{position:absolute;right:14px;top:14px;background:var(--accent);color:var(--accent-ink);font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;font-variant-numeric:tabular-nums}
+.stamp{position:absolute;top:50%;left:50%;translate:-50% -50%;font-family:var(--display);font-size:34px;font-weight:600;color:#fffdf9;background:rgba(42,32,26,.55);padding:6px 22px;border-radius:14px;opacity:0;pointer-events:none}
+.info{padding:16px 18px 18px;display:grid;gap:6px}
+.info h3{font-size:23px;line-height:1.15}
+.where{font-size:14px;color:var(--muted)}
+.why{font-size:14px}
+.why b{font-weight:600;color:var(--accent)}
+.addr{font-size:13px;color:var(--muted)}
+.rating{display:flex;align-items:center;gap:6px;font-size:14px;margin-top:-2px}
+.rating .r-stars{color:var(--accent);letter-spacing:1px}
+.rating .r-empty{color:var(--line)}
+.rating b{font-weight:600}
+.rating .r-count,.rating .r-none{color:var(--muted);font-size:13px}
+.noweb{display:inline-flex;align-items:center;gap:6px;margin-top:4px;font-size:14px;color:var(--muted)}
+.noweb svg{width:15px;height:15px}
+.desc{border-top:1px solid var(--line);padding-top:8px;margin-top:2px;display:grid;gap:4px}
+.desc p{font-size:13.5px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.more{justify-self:start;background:none;border:0;padding:0;font:inherit;font-size:14px;font-weight:600;color:var(--accent);cursor:pointer}
+.more:hover{text-decoration:underline}
+#idlg{width:min(520px,calc(100% - 32px));max-height:calc(100dvh - 40px)}
+.idlg{padding:0 0 22px;gap:12px}
+.idlg .dlg-hd,.idlg .i-body{padding:0 22px}
+.i-photo{position:relative;height:220px;background:var(--soft);border-radius:20px 20px 0 0;overflow:hidden}
+.i-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.i-photo .credit{position:absolute;right:8px;bottom:6px;font-size:10px;background:rgba(255,253,249,.85);color:#2a201a;padding:1px 6px;border-radius:6px}
+.i-body{display:grid;gap:12px}
+.i-kind{font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.i-desc{font-size:15px;line-height:1.55}
+.i-facts{display:grid;gap:6px;margin:0;padding:0;list-style:none;font-size:14px}
+.i-facts li{display:grid;grid-template-columns:72px 1fr;gap:10px}
+.i-facts b{color:var(--muted);font-weight:600}
+.i-links{display:flex;flex-wrap:wrap;gap:8px}
+.rev{background:none;border:0;padding:0;font:inherit;font-size:14px;font-weight:600;color:var(--accent);cursor:pointer}
+.rlist{display:grid;gap:12px;max-height:40vh;overflow:auto}
+.rv{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:4px}
+.rv:first-child{border-top:0;padding-top:0}
+.rv-hd{display:flex;justify-content:space-between;gap:8px}
+.rv-stars,.rate-b[aria-pressed="true"]{color:var(--accent)}
+.rate{display:flex;gap:4px}
+.rate-b{background:none;border:0;font-size:28px;line-height:1;color:var(--line);padding:2px;cursor:pointer}
+textarea{font:inherit;font-size:15px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);width:100%;resize:vertical}
+#rdlg{width:min(460px,calc(100% - 32px))}
+.links-row{display:flex;flex-wrap:wrap;gap:6px 18px}
+.maps{display:inline-flex;align-items:center;gap:6px;margin-top:4px;font-size:14px;font-weight:600;color:var(--accent);text-decoration:none;width:fit-content}
+.maps:hover{text-decoration:underline}
+.maps svg{width:15px;height:15px}
+.acts{display:flex;align-items:center;justify-content:center;gap:28px}
+.act{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--surface);box-shadow:0 10px 24px -16px rgba(60,35,20,.5);transition:transform .15s ease}
+.act:hover{transform:scale(1.06)}
+.act:active{transform:scale(.96)}
+.act svg{width:26px;height:26px}
+.act.save{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.act.small{width:52px;height:52px}
+.act.small svg{width:21px;height:21px}
+.act:disabled{opacity:.4;cursor:default;transform:none}
+.act-wrap{display:grid;justify-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.hint{font-size:13px;color:var(--muted);text-align:center}
+@media (max-width:700px){#hint{display:none}}
+.empty{position:absolute;inset:0;border:1.5px dashed var(--line);border-radius:22px;display:grid;place-content:center;justify-items:center;text-align:center;gap:10px;padding:28px;color:var(--muted)}
+.empty h3{color:var(--ink);font-size:24px}
+
+/* simple pages */
+.page{max-width:620px;margin:0 auto;padding-block:28px 56px;display:grid;gap:22px;align-content:start}
+.page h1{font-size:clamp(30px,5vw,40px);line-height:1.1}
+.lede{color:var(--muted)}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.item{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--surface);border-radius:16px;padding:10px;box-shadow:0 1px 0 var(--line)}
+.item img{width:88px;height:72px;object-fit:cover;border-radius:10px;display:block}
+.item b{display:block;font-weight:600}
+.item span{font-size:13px;color:var(--muted)}
+.item .links{display:grid;gap:4px;justify-items:end;font-size:13px}
+.item .links a{color:var(--accent);font-weight:600;text-decoration:none}
+.item .links button{background:none;border:0;color:var(--muted);padding:0;font-size:13px}
+.box{background:var(--surface);border-radius:18px;padding:20px;box-shadow:0 1px 0 var(--line)}
+.dims{display:grid;gap:16px}
+.dim .row{display:flex;justify-content:space-between;font-size:14px}
+.dim .row b{font-weight:600}
+.dim .row span{color:var(--muted);font-variant-numeric:tabular-nums}
+.track{position:relative;height:6px;border-radius:3px;background:var(--soft);margin-top:7px}
+.track i{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:var(--accent);transform:translate(-50%,-50%)}
+.ends{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin-top:5px}
+.ends span:last-child{text-align:right}
+.btn{border:0;border-radius:999px;padding:12px 22px;font-weight:600;background:var(--ink);color:var(--bg)}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.row-btns{display:flex;gap:10px;flex-wrap:wrap}
+
+/* quiz */
+.qtop{display:flex;justify-content:space-between;font-size:14px;color:var(--muted)}
+.bar{height:4px;background:var(--soft);border-radius:2px;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--accent);transition:width .25s}
+.q{font-size:clamp(26px,4.4vw,34px);line-height:1.2;min-height:3.6em}
+.scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.opt{border:0;background:var(--surface);border-radius:14px;padding:14px 4px;display:grid;gap:4px;justify-items:center;font-size:12.5px;line-height:1.25;text-align:center;box-shadow:0 1px 0 var(--line)}
+.opt b{font-family:var(--display);font-size:22px;font-weight:500}
+.opt[aria-pressed="true"],.opt:hover{background:var(--accent);color:var(--accent-ink)}
+
+/* dialog */
+dialog{border:0;border-radius:20px;background:var(--surface);color:var(--ink);padding:0;width:min(400px,calc(100% - 32px));box-shadow:0 30px 80px -30px rgba(40,20,10,.6)}
+dialog::backdrop{background:rgba(30,20,14,.45)}
+.dlg{padding:24px;display:grid;gap:16px}
+.dlg-hd{display:flex;justify-content:space-between;align-items:center}
+.dlg-hd h2{font-size:24px}
+.x{background:none;border:0;font-size:24px;line-height:1;color:var(--muted);padding:2px 6px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:999px;padding:4px}
+.tab{border:0;background:none;border-radius:999px;padding:8px;font-weight:600;color:var(--muted);font-size:14px}
+.tab[aria-selected="true"]{background:var(--surface);color:var(--ink)}
+form{display:grid;gap:12px}
+label{display:grid;gap:5px;font-size:14px;font-weight:500}
+input{font:inherit;font-size:15px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);width:100%}
+.err{color:var(--accent);font-size:14px}
+.err:empty{display:none}
+.or{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.fine{font-size:12.5px;color:var(--muted)}
+
+.about{padding-block:40px 32px;border-top:1px solid var(--line)}
+.about-in{max-width:620px;margin:0 auto;display:grid;gap:14px}
+.about h1{font-size:clamp(24px,4vw,30px);line-height:1.15}
+.about h2{font-size:19px;margin-top:6px}
+.about p{color:var(--muted)}
+.spots{margin:0;padding-left:18px;display:grid;gap:6px;color:var(--muted);font-size:15px}
+.spots b{color:var(--ink);font-weight:600}
+footer{padding-block:4px calc(18px + env(safe-area-inset-bottom,0px));font-size:12.5px;color:var(--muted);text-align:center}
+footer details{max-width:620px;margin:0 auto}
+footer summary{cursor:pointer;list-style:none;display:inline}
+footer summary::-webkit-details-marker{display:none}
+footer ul{text-align:left;padding-left:18px;margin:10px 0 0;display:grid;gap:3px}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;z-index:20;max-width:calc(100% - 32px)}
+
+@media (max-width:520px){
+  .nav{padding:7px 9px;font-size:14px}
+  .top .in{gap:6px;padding-block:6px}
+  .brand{font-size:18px}
+  .opt{font-size:10.5px;padding:12px 2px}
+  .item{grid-template-columns:64px minmax(0,1fr)}
+  .item img{width:64px;height:56px}
+  .item .links{grid-column:2;justify-items:start;display:flex;gap:14px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top gut">
+  <div class="in">
+    <a class="brand" href="#discover"><i aria-hidden="true"></i>Birds of a Feather</a>
+    <nav aria-label="Main">
+      <button class="nav" data-go="discover" type="button">Discover</button>
+      <button class="nav" data-go="saved" type="button">Saved</button>
+      <button class="nav" data-go="you" type="button">You</button>
+    </nav>
+    <div id="acct" class="who"></div>
+  </div>
+</header>
+
+<main class="gut">
+  <section id="v-discover" class="view" aria-label="Discover">
+    <div class="near" id="near" role="status"></div>
+    <div class="filters" id="filters"></div>
+    <div class="deck" id="deck"></div>
+    <div class="acts">
+      <div class="act-wrap"><button class="act small" id="btn-back" type="button" aria-label="Go back to the last card" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4.5 12H15a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>Back</div>
+      <div class="act-wrap"><button class="act" id="btn-skip" type="button" aria-label="Skip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>Skip</div>
+      <div class="act-wrap"><button class="act save" id="btn-save" type="button" aria-label="Save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="currentColor"/></svg></button>Save</div>
+    </div>
+    <p class="hint" id="hint">Drag the card, or use ← and →. Backspace goes back.</p>
+  </section>
+
+  <section id="v-saved" class="view" hidden><div class="page" id="saved"></div></section>
+  <section id="v-you" class="view" hidden><div class="page" id="you"></div></section>
+</main>
+
+<section class="about gut" id="about" aria-labelledby="about-h">
+  <div class="about-in">
+    <h1 id="about-h">Birds of a Feather: find places near you that match your personality</h1>
+    <p><b>Birds of a Feather</b> is a free app for finding your kind of place, wherever you are. Like the saying goes, birds of a feather flock together: the app matches you with restaurants, coffee shops, bars and activities where people like you already go.</p>
+    <p>Take a two-minute personality quiz, then swipe through cafés, hiking trails, pubs, museums, parks and things to do near you. Each place is ranked by how well it fits the way you like to spend time, from quiet bookstores to lively trivia nights.</p>
+    <h2>How it works</h2>
+    <ul class="spots">
+      <li><b>Find places near you</b>: the app looks up real places around your location as soon as you open it.</li>
+      <li><b>Take the quiz</b>: 15 quick statements score you on social energy, novelty, pace, setting and structure.</li>
+      <li><b>Swipe and save</b>: every save tunes your matches a little more.</li>
+      <li><b>Read and write reviews</b>: see what other people thought, or check Google and Yelp.</li>
+      <li><b>Go</b>: open any place in Maps or visit its website.</li>
+    </ul>
+  </div>
+</section>
+
+<footer class="gut">
+  <details>
+    <summary>Real places. Check hours before you go · Photo credits · Location privacy</summary>
+    <p style="max-width:62ch;margin:10px auto 0">The first time you open the app, your browser asks whether to share your location so we can find places near you. If you say no, we use the approximate city from your internet connection instead. Your location is only used for that search and isn't saved to an account. Nearby places come from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (map data © OpenStreetMap, ODbL). Map data can be out of date, so check a place is open before you go.</p>
+    <ul id="credits"></ul>
+  </details>
+</footer>
+
+<dialog id="dlg" aria-labelledby="dlg-title">
+  <div class="dlg">
+    <div class="dlg-hd"><h2 id="dlg-title">Join the flock</h2><button class="x" id="dlg-x" type="button" aria-label="Close">×</button></div>
+    <div class="tabs" role="tablist">
+      <button class="tab" id="tab-new" role="tab" type="button" aria-selected="true">Create account</button>
+      <button class="tab" id="tab-in" role="tab" type="button" aria-selected="false">Log in</button>
+    </div>
+    <form id="f-new" novalidate>
+      <label>First name<input id="n-name" autocomplete="given-name"></label>
+      <label>Email<input id="n-email" type="email" autocomplete="email"></label>
+      <label>Password<input id="n-pass" type="password" autocomplete="new-password"></label>
+      <label>ZIP code<input id="n-zip" inputmode="numeric" maxlength="5" autocomplete="postal-code" ></label>
+      <p class="err" id="n-err" role="alert"></p>
+      <button class="btn" type="submit">Create account</button>
+    </form>
+    <form id="f-in" novalidate hidden>
+      <label>Email<input id="i-email" type="email" autocomplete="email"></label>
+      <label>Password<input id="i-pass" type="password" autocomplete="current-password"></label>
+      <p class="err" id="i-err" role="alert"></p>
+      <button class="btn" type="submit">Log in</button>
+    </form>
+    <div class="or">or</div>
+    <button class="btn ghost" id="demo" type="button">Use the demo account</button>
+    <p class="fine">Preview build: accounts are saved in this browser only, and passwords are never stored.</p>
+  </div>
+</dialog>
+
+<dialog id="idlg" aria-labelledby="i-title">
+  <div class="dlg idlg">
+    <div class="i-photo" id="i-photo"></div>
+    <div class="dlg-hd"><h2 id="i-title">Place</h2><button class="x" id="i-x" type="button" aria-label="Close">×</button></div>
+    <div id="i-body" class="i-body"></div>
+  </div>
+</dialog>
+
+<dialog id="rdlg" aria-labelledby="r-title">
+  <div class="dlg">
+    <div class="dlg-hd"><h2 id="r-title">Reviews</h2><button class="x" id="r-x" type="button" aria-label="Close">×</button></div>
+    <p class="hint" id="r-sum"></p>
+    <div class="row-btns" id="r-ext"></div>
+    <div class="rlist" id="r-list"></div>
+    <div id="r-form-box"></div>
+  </div>
+</dialog>
+
+<script src="nearby.js" defer></script>
+<script>
+const DIMS=[
+ {name:"Social energy",short:"Social",lo:"Small groups, quiet",hi:"Big crowds, lively",pl:"quiet",ph:"lively"},
+ {name:"Novelty",short:"Novelty",lo:"Favorite regulars",hi:"Always trying new things",pl:"familiar",ph:"something new"},
+ {name:"Pace",short:"Pace",lo:"Slow and relaxed",hi:"Active and high-energy",pl:"slow and relaxed",ph:"active"},
+ {name:"Setting",short:"Outdoors",lo:"Indoors, cozy",hi:"Outdoors",pl:"cozy indoors",ph:"outdoors"},
+ {name:"Structure",short:"Structure",lo:"Spontaneous drop-ins",hi:"Planned events",pl:"drop in anytime",ph:"a set plan"}
+];
+const Q=[
+ ["I feel energized after spending time in a big, lively crowd.",0,0],
+ ["I like places where it's easy to start conversations with strangers.",0,0],
+ ["My ideal night out is with one or two close friends somewhere quiet.",0,1],
+ ["I like trying places I've never been before.",1,0],
+ ["I'm drawn to unusual activities, like a pottery class or a silent disco.",1,0],
+ ["Once I find a spot I like, I go back to it again and again.",1,1],
+ ["I'd rather do something active, like climbing or dancing, than sit and talk.",2,0],
+ ["I like places with a lot going on: music, games, movement.",2,0],
+ ["A perfect afternoon is slow and relaxed, like reading in a café.",2,1],
+ ["Most days I'd pick a park or trail over an indoor venue.",3,0],
+ ["Being outside makes almost any plan better for me.",3,0],
+ ["I'm happiest in cozy indoor spaces.",3,1],
+ ["I like events with a clear start time and plan, like trivia or a class.",4,0],
+ ["Having an activity to focus on makes it easier for me to meet people.",4,0],
+ ["I prefer dropping in somewhere whenever I feel like it.",4,1]
+];
+const ORDER=[0,3,6,9,12,1,4,7,10,13,2,5,8,11,14];
+const SCALE=["Strongly disagree","Disagree","Neutral","Agree","Strongly agree"];
+
+/* Real places. Photos: Wikimedia Commons, credited in the footer. rep = representative photo, not the venue itself. */
+const L=[
+ {id:"berkey",lat:40.80371,lon:-77.86241,website:"https://creamery.psu.edu",name:"Penn State Berkey Creamery",type:"Ice cream",area:"Campus",addr:"Rodney A. Erickson Food Science Building, University Park, PA 16802",line:"The university's own dairy store, scooping ice cream made right on campus.",tags:[45,25,15,30,10],credit:"Stilfehler, CC BY-SA 4.0"},
+ {id:"nittany",lat:40.82238,lon:-77.78097,website:"https://www.mtnittany.org",name:"Mount Nittany",type:"Hike",area:"Lemont",addr:"Mount Nittany Conservancy trailhead, Mt Nittany Rd, Lemont, PA 16851",line:"A steep climb to overlooks above Happy Valley and Beaver Stadium.",tags:[30,45,85,98,25],credit:"RockinRob, public domain"},
+ {id:"arboretum",lat:40.80554,lon:-77.86746,website:"https://arboretum.psu.edu",name:"The Arboretum at Penn State",type:"Gardens",area:"Campus",addr:"H.O. Smith Botanic Gardens, Bigler Rd and Park Ave, University Park, PA 16802",line:"Free botanic gardens with paths, a pond and plenty of benches.",tags:[25,35,20,85,10],credit:"Daderot, public domain"},
+ {id:"palmer",lat:40.80675,lon:-77.86809,website:"https://palmermuseum.psu.edu",name:"Palmer Museum of Art",type:"Museum",area:"Campus",addr:"650 Bigler Rd, University Park, PA 16802",line:"Free art museum next to the Arboretum. Open late on Thursdays.",tags:[25,65,15,10,40],credit:"Stilfehler, CC BY-SA 4.0"},
+ {id:"millbrook",lat:40.81324,lon:-77.83794,website:"https://www.crpr.org/millbrook-marsh-nature-center",name:"Millbrook Marsh Nature Center",type:"Nature",area:"College Township",addr:"548 Puddintown Rd, State College, PA 16801",line:"Boardwalks over a wetland, with birds, frogs and easy, flat trails.",tags:[20,40,35,90,30],credit:"Ruhrfisch, CC BY-SA 4.0"},
+ {id:"shingletown",lat:40.75236,lon:-77.81764,website:"https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-forests/find-a-forest/rothrock",name:"Shingletown Gap",type:"Hike",area:"Rothrock State Forest",addr:"Shingletown Gap Trailhead, Rothrock State Forest, State College, PA 16801",line:"Creekside trails through the forest, from easy strolls to long ridge loops.",tags:[25,55,75,98,15],credit:"Rcc105, public domain"},
+ {id:"theatre",lat:40.79374,lon:-77.86229,website:"https://thestatetheatre.org",name:"The State Theatre",type:"Shows",area:"Downtown",addr:"130 W College Ave, State College, PA 16801",line:"A restored downtown theater for concerts, comedy and film nights.",tags:[65,60,30,5,90],credit:"Goonsnick, CC BY 4.0"},
+ {id:"talleyrand",lat:40.90955,lon:-77.78171,website:"https://bellefonte.net/departments/parks-rec/talleyrand-park/",name:"Talleyrand Park",type:"Park",area:"Bellefonte",addr:"Talleyrand Park, W High St, Bellefonte, PA 16823",line:"Footbridges over Spring Creek, a gazebo and ducks that expect snacks.",tags:[30,45,25,85,10],credit:"Nicholas A. Tonelli, CC BY 2.0"},
+ {id:"tussey",lat:40.7685,lon:-77.75057,website:"https://tusseymountain.com",name:"Tussey Mountain",type:"Outdoors",area:"Boalsburg",addr:"Tussey Mountain, 301 Bear Meadows Rd, Boalsburg, PA 16827",line:"The local ski hill in winter, with seasonal events in the warmer months.",tags:[55,50,85,90,55],credit:"Joe Calzarette, CC BY-SA 3.0"},
+ {id:"ottos",lat:40.81098,lon:-77.9122,website:"https://ottospubandbrewery.com",name:"Otto's Pub & Brewery",type:"Brewpub",area:"North Atherton",addr:"2235 N Atherton St, State College, PA 16803",line:"A longtime local brewery with house beers and a full kitchen.",tags:[60,35,30,10,25],credit:"SLM185, CC BY-SA 4.0"},
+ {id:"market",lat:40.79419,lon:-77.85459,website:"https://statecollegefarmersmarket.com",name:"Downtown State College Farmers Market",type:"Market",area:"Downtown",addr:"Locust Lane, State College, PA 16801",line:"Fridays 11:30 AM to 5:30 PM, May through November, on Locust Lane.",tags:[60,45,40,80,55],credit:"Nick-D, CC BY-SA 4.0",rep:true},
+ {id:"zenos",lat:40.79422,lon:-77.86153,website:"https://www.zenospub.com/",name:"Zeno's Pub",type:"Pub",area:"Downtown",addr:"100 W College Ave, State College, PA 16801",line:"A basement pub at College and Allen with live music most weeks.",tags:[70,40,40,5,45],credit:"JohnDziak, CC BY-SA 4.0 (College and Allen intersection)",rep:true}
+];
+const DEMO_ANS=[4,5,2,5,4,2,3,3,3,2,2,4,5,4,2];
+
+/* state */
+const blank=()=>({answers:null,scores:[50,50,50,50,50],swiped:{},saved:[]});
+let store={current:null,users:{},guest:blank()};
+try{const s=JSON.parse(localStorage.getItem("bof-app")||"null"); if(s&&s.users&&s.guest) store=s;}catch(e){}
+function save(){try{localStorage.setItem("bof-app",JSON.stringify(store));}catch(e){}}
+const me=()=>store.current&&store.users[store.current]?store.users[store.current]:store.guest;
+const acct=()=>store.current?store.users[store.current]:null;
+
+const scoreAnswers=a=>DIMS.map((_,d)=>{let s=0;Q.forEach((q,i)=>{if(q[1]===d)s+=q[2]?6-a[i]:a[i];});return Math.round((s-3)/12*100);});
+const match=(u,t)=>Math.round(100-u.reduce((s,x,i)=>s+Math.abs(x-t[i]),0)/5);
+const mapsURL=x=>"https://www.google.com/maps/search/?api=1&query="+(x.addr&&!x.trail?encodeURIComponent(x.name+", "+x.addr):`${x.lat},${x.lon}`);
+function why(p,t){
+  if(!p.answers) return "Take the quiz to see why this fits you.";
+  const o=p.scores.map((s,i)=>[Math.abs(s-t[i]),i]).sort((a,b)=>a[0]-b[0]).slice(0,2);
+  return `<b>Fits you:</b> ${o.map(([,i])=>t[i]>=50?DIMS[i].ph:DIMS[i].pl).join(", ")}.`;
+}
+function summary(s){
+  const H=["lively crowds","new and unusual places","active plans","being outdoors","planned events"];
+  const W=["quiet, small-group settings","your regular spots","slow, relaxed afternoons","cozy indoor spaces","dropping in whenever you like"];
+  const hi=[],lo=[]; s.forEach((v,i)=>{if(v>=65)hi.push(H[i]);else if(v<=35)lo.push(W[i]);});
+  const j=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
+  if(!hi.length&&!lo.length) return "You're flexible, so your deck stays varied.";
+  if(hi.length&&lo.length) return `You love ${j(hi)}, and you're happiest with ${j(lo)}.`;
+  return hi.length?`You light up around ${j(hi)}.`:`You're happiest with ${j(lo)}.`;
+}
+/* Nearby places: searched automatically when the app opens (nearby.js, in the visitor's browser).
+   Visitors near State College get the curated picks plus nearby finds; everyone else gets nearby finds. */
+if(!store.catalog) store.catalog={};
+const SC={lat:40.7934,lon:-77.86};
+function milesBetween(a,b){const r=d=>d*Math.PI/180,R=3958.8;const h=Math.sin(r(b.lat-a.lat)/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(r(b.lon-a.lon)/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
+const nearbyOn=()=>!!(store.nearby&&store.nearby.on&&store.nearby.places&&store.nearby.places.length);
+const pool=()=>{
+  if(!nearbyOn()) return [];
+  const nb=store.nearby.places.filter(p=>modeOK(p));
+  if(!store.nearby.nearSC) return nb;
+  const names=new Set(L.map(x=>x.name.toLowerCase()));
+  return L.filter(modeOK).concat(nb.filter(x=>!names.has(x.name.toLowerCase())));
+};
+const findPlace=id=>L.find(l=>l.id===id)||store.catalog[id];
+const deck=()=>{
+  const p=me();
+  const list=pool().filter(x=>!p.swiped[x.id]).map(x=>{
+    const fi=foodInfo(x);
+    return {...x,fi,m:Math.max(0,Math.min(100,match(p.scores,x.tags)+fi.adj))};
+  }).sort(store.sort==="match"?((a,b)=>b.m-a.m):((a,b)=>{
+    // Well rated (3.5+ weighted) first, then unrated, then poorly rated (under 3); best match breaks ties.
+    const ra=ratingScore(a.id), rb=ratingScore(b.id);
+    const grp=s=>s==null?1:s>=3.5?0:s<3?2:1;
+    if(grp(ra)!==grp(rb)) return grp(ra)-grp(rb);
+    if(ra!=null&&rb!=null&&rb!==ra) return rb-ra;
+    return b.m-a.m;
+  }));
+  if(typeof backTop!=="undefined"&&backTop){ const i=list.findIndex(x=>x.id===backTop); if(i>0) list.unshift(list.splice(i,1)[0]); }
+  return list;
+};
+let finding=false, nearMsg="", pickerOpen=false, crawling=false;
+function renderNear(){
+  const el=document.getElementById("near");
+  if(pickerOpen){
+    if(document.getElementById("loc-form")) return; // keep what the visitor is typing
+    el.innerHTML=`<form id="loc-form" class="loc-form" role="search"><input id="loc-q" type="search" placeholder="City, town or address" aria-label="Search for a location" autocomplete="off"><button class="pill solid" type="submit">Search</button></form>
+      <div class="loc-row"><button class="lnk" id="loc-here" type="button">${pin}Use my current location</button><button class="lnk muted" id="loc-cancel" type="button">Cancel</button></div>
+      <div id="loc-results" class="loc-results"></div>`;
+    setTimeout(()=>{const q=$("loc-q"); if(q) q.focus();},0);
+    return;
+  }
+  if(!store.mode){ el.innerHTML=""; renderFilters(); return; }
+  renderFilters();
+  const modeBar=""; // the Food/Activities switch now lives in the filter bar at the top
+  if(finding){el.innerHTML=modeBar+`<span>${esc(nearMsg||"Finding places near you…")}</span>`;return;}
+  const n=store.nearby;
+  if(n&&Number.isFinite(n.lat)){
+    const r=n.radius||7;
+    const approx=!n.manual&&!n.precise;
+    el.innerHTML=`<button class="loc-pill" id="loc-change" type="button" aria-label="Change search location">${pin}<span class="lp-label">Search location</span><b>${esc(n.label||"Your location")}</b>${approx?`<span class="lp-approx">approximate</span>`:""}${r>7?`<span class="lp-approx">within ${r} mi</span>`:""}<span class="lp-chg">Change</span></button>`
+      +(approx?`<button class="lnk" id="loc-here" type="button">Use my exact location</button>`:"")
+      +(crawling?`<span class="hint">Finding more places…</span>`:"");
+  }else{
+    el.innerHTML=modeBar+`${nearMsg?`<span>${esc(nearMsg)}</span>`:""}<button class="lnk" id="near-go" type="button">Use my current location</button><button class="lnk" id="loc-change" type="button">Pick a location</button>`;
+  }
+}
+/* Precise location without a pop-up, only if the visitor already allowed it before. */
+async function allowedPosition(){
+  try{const s=await navigator.permissions.query({name:"geolocation"});if(s.state==="granted") return await getPosition();}catch(e){}
+  return null;
+}
+function getPosition(){
+  return new Promise(resolve=>{
+    if(!navigator.geolocation) return resolve(null);
+    navigator.geolocation.getCurrentPosition(p=>resolve({lat:p.coords.latitude,lon:p.coords.longitude}),()=>resolve(null),{timeout:10000,maximumAge:600000});
+  });
+}
+/* Ask our server for each business website's preview photo (6 seconds max). */
+async function addPhotos(places){
+  const sites=[...new Set(places.filter(p=>p.website&&(!p.image||!p.desc)).map(p=>p.website))].slice(0,20);
+  if(!sites.length) return;
+  try{
+    const r=await fetch("/api/preview?v=2&urls="+encodeURIComponent(sites.join("|")),{signal:AbortSignal.timeout(9000)});
+    if(!r.ok) return;
+    const {images,descs}=await r.json();
+    places.forEach(p=>{ if(!p.image&&images[p.website]) p.image=images[p.website]; if(!p.desc&&descs&&descs[p.website]) p.desc=descs[p.website]; });
+  }catch(e){}
+}
+
+/* ---------- distance ----------
+   Measured from the visitor's live position when they've shared it, so it stays right as they move.
+   For a location they picked by hand, it's measured from that place instead. */
+let userPos=store.userPos||null, watchId=null, lastMoveSearch=0;
+function refPoint(){
+  const n=store.nearby;
+  if(n&&n.manual&&Number.isFinite(n.lat)) return {lat:n.lat,lon:n.lon,approx:false};
+  if(userPos&&Date.now()-(userPos.at||0)<30*60*1000) return {lat:userPos.lat,lon:userPos.lon,approx:false};
+  if(n&&Number.isFinite(n.lat)) return {lat:n.lat,lon:n.lon,approx:!n.precise};
+  return null;
+}
+function distOf(x){
+  const r=refPoint();
+  if(!r||!Number.isFinite(x.lat)||!Number.isFinite(x.lon)) return Number.isFinite(x.dist)?x.dist:null;
+  return milesBetween(r,{lat:x.lat,lon:x.lon});
+}
+function distText(x){
+  const d=distOf(x); if(d==null) return "";
+  const r=refPoint();
+  return `${r&&r.approx?"~":""}${d<0.1?"<0.1":d<10?d.toFixed(1):Math.round(d)} mi`;
+}
+function distFrom(){ const n=store.nearby; return n&&n.manual?`from ${n.label||"the search location"}`:"from you"; }
+function updateUserPos(p){
+  userPos={lat:p.lat,lon:p.lon,at:Date.now()}; store.userPos=userPos; save();
+  document.querySelectorAll("[data-dist]").forEach(el=>{ const x=findPlace(el.dataset.dist)||cur.find(c=>c.id===el.dataset.dist); if(x) el.textContent=distText(x)||x.area||""; });
+  // Moved a few miles from where we searched? Search around the new spot (at most every 5 minutes).
+  const n=store.nearby;
+  if(n&&!n.manual&&Number.isFinite(n.lat)&&milesBetween(userPos,n)>3&&Date.now()-lastMoveSearch>5*60*1000){
+    lastMoveSearch=Date.now();
+    setLocation({lat:userPos.lat,lon:userPos.lon,precise:true,manual:false,label:""});
+  }
+}
+function startWatch(){
+  if(watchId!=null||!navigator.geolocation) return;
+  try{ watchId=navigator.geolocation.watchPosition(p=>updateUserPos({lat:p.coords.latitude,lon:p.coords.longitude}),()=>{},{enableHighAccuracy:true,maximumAge:30000,timeout:20000}); }catch(e){}
+}
+
+/* Size the card to the space left on screen, so the Back/Skip/Save buttons always stay visible. */
+function fitDeck(){
+  const deckEl=document.getElementById("deck"), acts=document.querySelector(".acts");
+  if(!deckEl||!acts||view!=="discover") return;
+  const top=deckEl.getBoundingClientRect().top+scrollY;
+  const below=acts.offsetHeight+22+18; // gap above the buttons + breathing room below
+  const h=Math.max(300,Math.min(780,innerHeight-top-below));
+  deckEl.style.height=h+"px";
+}
+addEventListener("resize",()=>setTimeout(fitDeck,0));
+
+/* ---------- details ("Learn more") ---------- */
+// A short description: the place's own summary when we have one; curated places use their write-up.
+function descOf(x){ return x.desc||(!x.id.startsWith("nb-")?x.line:autoDesc(x)); }
+// Built from map data when the place has no description of its own: "Korean restaurant on South Allen Street."
+function autoDesc(x){
+  const c=(x.cuisine||[]).find(c=>!/^(coffee_shop|coffee|cafe|tea|restaurant|regional)$/.test(c));
+  const kind=c?`${cuisineLabel(c)} ${x.type.toLowerCase()}`:x.type;
+  const street=(x.addr||"").split(",")[0].replace(/^\d+[A-Za-z]?\s+/,"").trim();
+  const where=street&&!/^(near|[A-Z][a-z]+ Township)/.test(street)&&!/, [A-Z]{2}/.test(street)?` on ${street}`:(x.area?` in ${x.area}`:"");
+  const extra="";
+  return `${kind.charAt(0).toUpperCase()+kind.slice(1)}${where}.${extra}`;
+}
+// Turn OpenStreetMap opening hours ("Mo-Fr 11:00-22:00; Sa 12:00-23:00") into friendlier text.
+function prettyHours(h){
+  const days={Mo:"Mon",Tu:"Tue",We:"Wed",Th:"Thu",Fr:"Fri",Sa:"Sat",Su:"Sun",PH:"Holidays"};
+  return String(h).replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH)\b/g,m=>days[m]).replace(/24\/7/,"Open 24 hours").split(/;\s*/).join("<br>");
+}
+function openDetails(id){
+  const x=findPlace(id)||cur.find(p=>p.id===id); if(!x) return;
+  const fi=foodInfo(x);
+  const kind=x.cuisine&&x.cuisine.length?x.cuisine.map(cuisineLabel).join(", ")+" · "+x.type:x.type;
+  $("i-title").textContent=x.name;
+  $("i-photo").innerHTML=photoHTML(x);
+  const facts=[];
+  if(x.addr) facts.push(["Address",esc(x.addr)]);
+  { const d=distOf(x); if(d!=null) facts.push(["Distance",`${d<10?d.toFixed(1):Math.round(d)} miles ${distFrom()}`]); }
+  if(x.hours) facts.push(["Hours",prettyHours(esc(x.hours))]);
+  if(x.phone) facts.push(["Phone",esc(x.phone)]);
+  if(!x.website&&!x.trail) facts.push(["Website",`No website. <a href="${yelpReviews(x)}" target="_blank" rel="noopener">Find it on Yelp</a>`]);
+  $("i-body").innerHTML=`<p class="i-kind">${esc(kind)}</p>
+    <p class="i-desc">${esc(descOf(x)||x.line||"")}</p>
+    ${fi.reasons.length?`<p class="why"><b>Fits your taste:</b> ${esc(fi.reasons.join(", "))}.</p>`:""}
+    ${fi.warn?`<p class="allergy">${esc(fi.warn)}</p>`:""}
+    ${facts.length?`<ul class="i-facts">${facts.map(([k,v])=>`<li><b>${k}</b><span>${v}</span></li>`).join("")}</ul>`:""}
+    <div class="i-links">
+      <a class="pill solid" href="${mapsURL(x)}" target="_blank" rel="noopener">${x.trail?"Directions":"Open in Maps"}</a>
+      ${x.trail?`<a class="pill" href="${esc(x.trailUrl)}" target="_blank" rel="noopener">Trail map</a>`:""}
+      ${x.website?`<a class="pill" href="${esc(x.website)}" target="_blank" rel="noopener">Website</a>`:(x.trail?"":`<a class="pill" href="${yelpReviews(x)}" target="_blank" rel="noopener">Yelp</a>`)}
+      <button class="pill" type="button" data-reviews="${x.id}">Reviews</button>
+    </div>`;
+  try{$("idlg").showModal();}catch(e){$("idlg").setAttribute("open","");}
+}
+
+/* ---------- reviews ---------- */
+let reviewsOff=false; const rsum={};
+/* "★★★★☆ 4.6 · 12 reviews" (from Birds of a Feather reviews), or "No ratings yet". */
+function ratingHTML(id){
+  const s=rsum[id];
+  if(!s||!s.count) return `<span class="r-none">No ratings yet</span>`;
+  const full=Math.round(s.avg);
+  return `<span class="r-stars" aria-hidden="true">${"★".repeat(full)}<span class="r-empty">${"★".repeat(5-full)}</span></span><b>${s.avg.toFixed(1)}</b><span class="r-count">· ${s.count} review${s.count===1?"":"s"}</span>`;
+}
+const sumText=id=>{const s=rsum[id];return s?`${s.avg.toFixed(1)} (${s.count})`:"Reviews";};
+/* Weighted rating: pulls averages with few reviews toward 3.5 stars, so 4.6 from 12 reviews beats 5.0 from 1. */
+function ratingScore(id){ const s=rsum[id]; return s&&s.count?(s.avg*s.count+3.5*2)/(s.count+2):null; }
+async function loadSummaries(ids){
+  if(reviewsOff) return;
+  const need=ids.filter(id=>!(id in rsum));
+  if(!need.length) return;
+  need.forEach(id=>rsum[id]=rsum[id]||null);
+  let gotNew=false;
+  for(let i=0;i<need.length;i+=40){
+    try{
+      const r=await fetch("/api/reviews?places="+encodeURIComponent(need.slice(i,i+40).join(",")));
+      if(r.status===503){reviewsOff=true;return;}
+      if(!r.ok) continue;
+      const {summary}=await r.json();
+      if(Object.keys(summary).length) gotNew=true;
+      Object.assign(rsum,summary);
+    }catch(e){}
+  }
+  document.querySelectorAll("[data-rsum]").forEach(el=>el.textContent=sumText(el.dataset.rsum));
+  document.querySelectorAll("[data-rating]").forEach(el=>el.innerHTML=ratingHTML(el.dataset.rating));
+  // New ratings change the order: redraw the deck (not mid-swipe).
+  if(gotNew&&store.sort!=="match"&&view==="discover"&&!busy&&!document.querySelector(".card.drag")) renderDeck();
+}
+const googleReviews=x=>"https://www.google.com/search?q="+encodeURIComponent(`${x.name} ${x.addr||""} reviews`);
+const yelpReviews=x=>`https://www.yelp.com/search?find_desc=${encodeURIComponent(x.name)}&find_loc=${encodeURIComponent(x.addr||x.area||"")}`;
+const stars=n=>"★".repeat(n)+"☆".repeat(5-n);
+let rPlace=null, rPick=0;
+async function openReviews(id){
+  const x=findPlace(id)||cur.find(p=>p.id===id); if(!x) return;
+  rPlace=x; rPick=0;
+  $("r-title").textContent=x.name;
+  $("r-ext").innerHTML=`<a class="pill" href="${googleReviews(x)}" target="_blank" rel="noopener">Google reviews</a><a class="pill" href="${yelpReviews(x)}" target="_blank" rel="noopener">Yelp reviews</a>`;
+  $("r-list").innerHTML=`<p class="hint">Loading reviews…</p>`;
+  $("r-sum").textContent="";
+  renderReviewForm();
+  try{$("rdlg").showModal();}catch(e){$("rdlg").setAttribute("open","");}
+  if(reviewsOff){ $("r-list").innerHTML=`<p class="hint">Reviews from Birds of a Feather users are coming soon. For now, check Google or Yelp.</p>`; return; }
+  try{
+    const r=await fetch("/api/reviews?place="+encodeURIComponent(id));
+    if(r.status===503){reviewsOff=true;renderReviewForm();$("r-list").innerHTML=`<p class="hint">Reviews from Birds of a Feather users are coming soon. For now, check Google or Yelp.</p>`;return;}
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.message);
+    if(d.count){ rsum[id]={avg:d.avg,count:d.count}; $("r-sum").textContent=`${d.avg.toFixed(1)} out of 5 · ${d.count} review${d.count===1?"":"s"}`; }
+    $("r-list").innerHTML=d.reviews.length
+      ?d.reviews.map(v=>`<div class="rv"><div class="rv-hd"><b>${esc(v.name)}</b><span class="rv-stars" aria-label="${v.rating} out of 5">${stars(v.rating)}</span></div><p>${esc(v.text)}</p><span class="hint">${new Date(v.at).toLocaleDateString()}</span></div>`).join("")
+      :`<p class="hint">No reviews yet. Be the first to share what it's like.</p>`;
+  }catch(e){ $("r-list").innerHTML=`<p class="hint">${esc(e.message||"Reviews are unavailable right now.")}</p>`; }
+}
+function renderReviewForm(){
+  const box=$("r-form-box");
+  if(reviewsOff){ box.innerHTML=""; return; }
+  const a=acct();
+  if(!a){ box.innerHTML=`<p class="hint">Sign in to write a review.</p><div><button class="btn ghost" data-open="new" type="button">Sign in</button></div>`; return; }
+  box.innerHTML=`<form id="r-form" novalidate>
+    <div class="rate" role="group" aria-label="Your rating">${[1,2,3,4,5].map(n=>`<button type="button" class="rate-b" data-rate="${n}" aria-label="${n} star${n>1?"s":""}" aria-pressed="false">★</button>`).join("")}</div>
+    <label>Your review<textarea id="r-text" rows="3" maxlength="600" placeholder="What was it like? Who would love it?"></textarea></label>
+    <p class="err" id="r-err" role="alert"></p>
+    <button class="btn" type="submit">Post review as ${esc(a.name)}</button>
+  </form>`;
+  box.querySelectorAll(".rate-b").forEach(b=>b.onclick=()=>{rPick=+b.dataset.rate;box.querySelectorAll(".rate-b").forEach(o=>o.setAttribute("aria-pressed",+o.dataset.rate<=rPick));});
+  $("r-form").onsubmit=async e=>{
+    e.preventDefault();
+    const text=$("r-text").value.trim();
+    if(!rPick){$("r-err").textContent="Pick 1 to 5 stars.";return;}
+    if(text.length<3){$("r-err").textContent="Write a few words about your visit.";return;}
+    try{
+      const r=await fetch("/api/reviews",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({place:rPlace.id,name:a.name,rating:rPick,text})});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok) throw new Error(d.message||"Couldn't post your review. Try again.");
+      toast("Review posted"); delete rsum[rPlace.id]; openReviews(rPlace.id); loadSummaries([rPlace.id]);
+    }catch(err){$("r-err").textContent=err.message;}
+  };
+}
+
+/* Where is the visitor? Exact location if allowed (asking only when ask=true),
+   otherwise the approximate city from their internet connection. */
+async function currentLocation(ask){
+  const pos=ask?await getPosition():await allowedPosition();
+  if(pos){ updateUserPos(pos); startWatch(); return {lat:pos.lat,lon:pos.lon,precise:true,label:""}; }
+  const r=await fetch("/api/whereami",{cache:"no-store"});
+  const g=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(g.message||"We couldn't tell where you are. Try allowing location access.");
+  return {lat:g.lat,lon:g.lon,precise:false,label:g.label||""};
+}
+/* Set the search location: the visitor's current location, or a place they picked.
+   Keeps existing results if it's (almost) the same spot and they're under 12 hours old. */
+function setLocation(where){
+  const n=store.nearby||{};
+  const same=Number.isFinite(n.lat)&&milesBetween(where,n)<1.5&&!!n.manual===!!where.manual
+    &&n.places&&Date.now()-(n.at||0)<12*3600*1000;
+  if(same){
+    n.on=true; if(where.precise) n.precise=true; if(where.label&&!n.label) n.label=where.label;
+    save(); renderNear(); crawl(); return;
+  }
+  store.nearby={on:true,asked:true,manual:!!where.manual,label:where.label||"",precise:!!where.precise,places:[],at:Date.now(),
+    lat:where.lat,lon:where.lon,nearSC:milesBetween(where,SC)<25,radius:STEPS[0]};
+  crawler=null; save();
+  if(view==="discover") renderDeck(); else renderNear();
+  crawl();
+}
+async function useCurrent(ask){
+  if(finding) return;
+  finding=true; nearMsg=ask?"Asking for your location…":"Finding your location…"; renderNear();
+  try{
+    const w=await currentLocation(ask);
+    finding=false; nearMsg="";
+    setLocation({...w,manual:false});
+  }catch(e){ finding=false; nearMsg=e.message||"Couldn't find your location."; renderNear(); if(view==="discover") renderDeck(); }
+}
+/* Location picker: search any city, town or address. */
+let locResults=[];
+async function searchLocation(q){
+  const box=$("loc-results"); if(!box) return;
+  box.innerHTML=`<p class="hint">Searching…</p>`;
+  try{
+    if(typeof window.geocodePlace!=="function") throw new Error("Search didn't load. Refresh the page and try again.");
+    locResults=await window.geocodePlace(q);
+    box.innerHTML=locResults.length
+      ?locResults.map((r,i)=>`<button class="loc-opt" type="button" data-loc="${i}"><b>${esc(r.label)}</b><span>${esc(r.full)}</span></button>`).join("")
+      :`<p class="hint">No matches. Try a city and state, like "Austin, TX".</p>`;
+  }catch(e){ box.innerHTML=`<p class="hint">${esc(e.message)}</p>`; }
+}
+function chooseLocation(i){
+  const r=locResults[i]; if(!r) return;
+  pickerOpen=false;
+  setLocation({lat:r.lat,lon:r.lon,label:r.label,precise:true,manual:true});
+  toast(`Showing places near ${r.label}`);
+}
+document.addEventListener("submit",e=>{
+  if(e.target&&e.target.id==="loc-form"){ e.preventDefault(); const q=$("loc-q").value.trim(); if(q.length>=2) searchLocation(q); }
+});
+
+/* Runs when the app opens and whenever the visitor comes back to it.
+   A picked location stays put. Otherwise: first visit asks once for location; later visits
+   use it silently if allowed (or the approximate city), and follow the visitor as they move. */
+let lastAuto=0;
+function autoNearby(){
+  if(!store.mode) return; // wait until they choose Food, Activities or Both
+  const n=store.nearby;
+  if(n&&n.manual){ crawl(); return; }
+  if(Date.now()-lastAuto<2*60*1000) return;
+  lastAuto=Date.now();
+  const firstTime=!n||!n.asked;
+  if(firstTime){ store.nearby={...(n||{}),asked:true}; save(); }
+  useCurrent(firstTime);
+}
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") autoNearby(); });
+
+/* Continuous loading: fetch places a page at a time while fewer than 40 unseen cards are
+   queued. When an area runs out, widen it: 7 → 15 → 30 → 50 miles. */
+const STEPS=[7,15,30,50], MAX_RADIUS=STEPS[STEPS.length-1], QUEUE_TARGET=40;
+let crawler=null, crawlKey="";
+async function crawl(){
+  if(crawling) return;
+  const n=store.nearby;
+  if(!n||!Number.isFinite(n.lat)||!store.mode||typeof window.createCrawler!=="function") return;
+  crawling=true; renderNear();
+  try{
+    while(store.nearby===n&&!n.maxed&&deck().length<QUEUE_TARGET){
+      const radius=n.radius||STEPS[0];
+      const key=`${n.lat},${n.lon},${radius},${store.mode},${picked().join("|")}`;
+      const exclude=()=>[...pool().map(p=>p.name),...n.places.map(p=>p.id)];
+      if(!crawler||crawlKey!==key){ crawler=window.createCrawler(n.lat,n.lon,n.label,{radius,exclude:exclude(),groups:modeGroups(),town:n.label}); crawlKey=key; }
+      let batch;
+      try{ batch=await crawler.next(); }
+      catch(e){
+        // Main map service unavailable: one backup search for this distance, then move on.
+        try{ batch=(await window.findPlacesNear(n.lat,n.lon,n.label,{radius,exclude:exclude()})).places; }catch(e2){ batch=[]; }
+        crawler={next:async()=>null,done:()=>true};
+      }
+      if(store.nearby!==n) break;
+      if(batch===null){
+        const nxt=STEPS.find(s=>s>radius);
+        if(!nxt){ n.maxed=true; save(); break; }
+        n.radius=nxt; save(); renderNear(); continue;
+      }
+      if(batch.length) addBatch(n,batch);
+    }
+  }finally{
+    crawling=false;
+    renderNear();
+    if(view==="discover"&&$("deck").querySelectorAll(".card").length<3) renderDeck();
+  }
+}
+function addBatch(n,batch){
+  batch.forEach(p=>store.catalog[p.id]=p);
+  n.places=n.places.concat(batch); n.on=true;
+  if(!n.label) n.label=window.labelFromPlaces(n.places)||"";
+  save();
+  addPhotos(batch).then(()=>save());
+  // Only redraw the deck if it isn't showing a full stack (so a card never jumps mid-swipe).
+  if(view==="discover"&&$("deck").querySelectorAll(".card").length<3) renderDeck(); else renderNear();
+}
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const globe=`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5s1.2-6.1 3.8-8.5z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`;
+const star=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z" fill="currentColor"/></svg>`;
+const pin=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.8" r="2.3" fill="currentColor"/></svg>`;
+
+/* account */
+function renderAcct(){
+  const a=acct();
+  $("acct").innerHTML=a
+    ?`<button class="pill" id="logout" type="button">Log out ${esc(a.name)}</button>`
+    :`<button class="pill solid" data-open="new" type="button">Sign in</button>`;
+}
+
+/* deck */
+let cur=[],busy=false;
+function cardHTML(x,cls){
+  const fi=x.fi||{reasons:[],warn:""};
+  const kind=x.cuisine&&x.cuisine.length?cuisineLabel(x.cuisine[0]):x.type;
+  const showDesc=!fi.reasons.length&&!me().answers;
+  const whyLine=fi.reasons.length?`<b>Fits your taste:</b> ${esc(fi.reasons.join(", "))}.`:showDesc?esc(descOf(x)||x.line||""):why(me(),x.tags);
+  return `<article class="card ${cls}" aria-label="${esc(x.name)}">
+    <div class="photo" data-type="${esc(x.type)}">${photoHTML(x)}
+      <span class="tag">${esc(kind)} · <span data-dist="${x.id}">${distText(x)||esc(x.area)}</span></span><span class="pct">${x.m}% match</span><span class="stamp">Save</span></div>
+    <div class="info">
+      <h3>${esc(x.name)}</h3>
+      <p class="rating" data-rating="${x.id}">${ratingHTML(x.id)}</p>
+      ${x.id.startsWith("nb-")?`<p class="where">${esc(x.line)}</p>`:""}
+      <p class="why">${whyLine}</p>
+      ${fi.warn?`<p class="allergy">${esc(fi.warn)}</p>`:""}
+      ${x.addr?`<p class="addr">${esc(x.addr)}</p>`:""}
+      <div class="links-row">
+        <a class="maps" href="${mapsURL(x)}" target="_blank" rel="noopener">${pin}${x.trail?"Directions":"Open in Maps"}</a>
+        ${x.trail?`<a class="maps" href="${esc(x.trailUrl)}" target="_blank" rel="noopener">${globe}Trail map</a>`:""}
+        ${x.website?`<a class="maps" href="${esc(x.website)}" target="_blank" rel="noopener">${globe}Website</a>`:(x.trail?"":`<a class="maps" href="${yelpReviews(x)}" target="_blank" rel="noopener">${globe}Yelp</a>`)}
+        <button class="maps rev" type="button" data-reviews="${x.id}">${star}<span data-rsum="${x.id}">${sumText(x.id)}</span></button>
+      </div>
+      <div class="desc">${showDesc?"":`<p>${esc(descOf(x)||"Tap Learn more for the address, hours and links.")}</p>`}<button class="more" type="button" data-more="${x.id}">Learn more</button></div>
+    </div></article>`;
+}
+/* OpenStreetMap map tile around a trail, used as its picture. */
+function tileURL(lat,lon,z=15){
+  const n=2**z, x=Math.floor((lon+180)/360*n);
+  const r=lat*Math.PI/180, y=Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n);
+  return `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
+}
+/* Photo: our own picture for curated places. For nearby places: the business website's
+   preview photo, else a screenshot of its website, else (only if both fail) a type label. */
+const shotURL=site=>"https://s.wordpress.com/mshots/v1/"+encodeURIComponent(site)+"?w=800&h=600";
+/* Representative photos (img/stock): one per cuisine or kind of place, used when a place has
+   no photo of its own. Restaurants get a dish from their cuisine, bars a bar / dance floor / stage,
+   trails a trail, and so on. */
+const STOCK_BY_CUISINE=[
+  [/^(pizza)$/,"pizza"],[/^(sushi|poke)$/,"sushi"],[/^(mexican|tex-mex|tacos?|burrito|latin_american)$/,"tacos"],
+  [/^(burger|american|diner|hot_dog)$/,"burger"],[/^(ramen|noodle|udon|noodles)$/,"ramen"],[/^(japanese|hibachi|teppanyaki)$/,"sushi"],
+  [/^(chinese|dim_sum|sichuan|szechuan|cantonese|asian|asian-american)$/,"dumplings"],[/^thai$/,"padthai"],
+  [/^(indian|pakistani|nepalese|curry)$/,"curry"],[/^korean$/,"bibimbap"],[/^(vietnamese|pho)$/,"pho"],
+  [/^(mediterranean|greek|middle_eastern|lebanese|turkish|falafel|kebab|arab|persian)$/,"falafel"],
+  [/^(italian|pasta)$/,"pasta"],[/^(bbq|barbecue)$/,"bbq"],[/^(seafood|fish|fish_and_chips)$/,"seafood"],
+  [/^(breakfast|brunch|pancake)$/,"pancakes"],[/^steak_house$/,"steak"],[/^(sandwich|deli|bagel|sub)$/,"sandwich"],
+  [/^(salad|vegan|vegetarian|healthy|juice)$/,"salad"],[/^(chicken|wings|fried_chicken)$/,"fries"],
+  [/^(coffee_shop|coffee|bubble_tea|tea)$/,"latte"],[/^(ice_cream|frozen_yogurt|dessert)$/,"icecream"],[/^(donut|bakery|cake|pastry)$/,"pastries"]];
+const STOCK_BY_TYPE={"Restaurant":"food","Café":"latte","Fast food":"burger","Bakery":"pastries","Ice cream":"icecream","Pub":"beer",
+  "Brewery":"beer","Brewpub":"beer","Bar":"beer","Nightclub":"dancefloor","Music venue":"stage","Winery":"wine","Park":"park","Garden":"garden",
+  "Nature area":"nature","Museum":"museum","Gallery":"museum","Theater":"stage","Cinema":"cinema","Bowling":"bowling","Arcade":"arcade",
+  "Mini golf":"minigolf","Golf course":"golf","Pool":"pool","Ice rink":"icerink","Gym":"gym","Sports center":"sports","Library":"library",
+  "Bookstore":"bookstore","Escape room":"escape","Attraction":"attraction","Community center":"community","Dance studio":"dance","Trail":"trail","Market":"food"};
+let STOCK_OK=null; // keys we actually have photos for (from img/stock/credits.json)
+fetch("img/stock/credits.json").then(r=>r.ok?r.json():{}).then(c=>{STOCK_OK=c; addStockCredits(c); if(view==="discover"&&!document.querySelector(".card.drag")) renderDeck();}).catch(()=>{STOCK_OK={};});
+function stockKey(x){
+  let k=null;
+  if(x.trail) k="trail";
+  if(!k) for(const c of x.cuisine||[]){ const hit=STOCK_BY_CUISINE.find(([re])=>re.test(c)); if(hit){k=hit[1];break;} }
+  if(!k&&/^(Bar|Pub|Nightclub|Music venue|Brewery)$/.test(x.type)){
+    if(x.type==="Music venue"||/\b(live|music|stage|concert|hall|jazz)\b/i.test(x.name)) k="stage";
+    else if(x.type==="Nightclub"||/\b(club|lounge|dance|disco)\b/i.test(x.name)) k="dancefloor";
+  }
+  if(!k) k=STOCK_BY_TYPE[x.type]||null;
+  const have=key=>key&&(!STOCK_OK||STOCK_OK[key]);
+  if(!have(k)) k=isFood(x)?(have("food")?"food":null):null;
+  return k;
+}
+const isLogo=u=>/logo|icon|favicon|brand|sprite|badge|header-?img|placeholder/i.test(u||"");
+function photoHTML(x){
+  if(!x.id.startsWith("nb-")) return `<img src="img/${x.id}.jpg" alt="${x.rep?"Representative photo for ":""}${esc(x.name)}" draggable="false" loading="eager">`;
+  const own=x.image&&!isLogo(x.image)?x.image:"";
+  const k=stockKey(x), stock=k?`img/stock/${k}.jpg`:"";
+  if(own) return `<img src="${esc(own)}" alt="${esc(x.name)}" data-type="${esc(x.type)}" data-fallback="${stock}" draggable="false" referrerpolicy="no-referrer" onerror="imgFail(this)">`;
+  if(stock) return `<img src="${stock}" alt="Representative photo for ${esc(x.name)}" data-type="${esc(x.type)}" draggable="false" onerror="imgFail(this)"><span class="credit">Representative photo</span>`;
+  return `<div class="ph" aria-hidden="true"><span>${esc(x.type)}</span></div>`;
+}
+function addStockCredits(c){
+  const ul=document.getElementById("credits"); if(!ul||!c) return;
+  const items=Object.entries(c).map(([k,v])=>`<li>Representative photo (${esc(k)}): ${esc(v.artist)}, ${esc(v.license)}, via <a href="${esc(v.page)}" target="_blank" rel="noopener">Wikimedia Commons</a></li>`).join("");
+  ul.insertAdjacentHTML("beforeend",items);
+}
+/* The screenshot service returns a 400×300 "generating" placeholder until the real screenshot
+   is ready. Hide it (the place type shows underneath) and retry every few seconds. */
+window.imgLoad=function(img){
+  if(!img.src.includes("/mshots/")) return;
+  if(img.naturalWidth===400&&img.naturalHeight===300){
+    img.classList.add("pending");
+    const tries=+(img.dataset.tries||0);
+    if(tries<8){ img.dataset.tries=tries+1; setTimeout(()=>{ if(img.isConnected) img.src=img.src.replace(/&t=\d+/,"")+"&t="+Date.now(); },3500); }
+  }else img.classList.remove("pending");
+};
+function warmShots(places){ places.forEach(p=>{ if(p.website&&!p.image){ const i=new Image(); i.referrerPolicy="no-referrer"; i.src=shotURL(p.website); } }); }
+window.imgFail=function(img){
+  if(img.dataset.fallback){ const f=img.dataset.fallback; img.dataset.fallback=""; img.src=f; return; }
+  const d=document.createElement("div"); d.className="ph"; d.setAttribute("aria-hidden","true");
+  const s=document.createElement("span"); s.textContent=img.dataset.type||""; d.appendChild(s);
+  img.replaceWith(d);
+};
+function renderDeck(){
+  renderNear();
+  setTimeout(fitDeck,0);
+  cur=deck();
+  const el=$("deck");
+  $("btn-skip").disabled=$("btn-save").disabled=!cur.length;
+  $("btn-back").disabled=!(me().hist&&me().hist.length);
+  if(!cur.length){
+    const n=store.nearby;
+    if(!store.mode){
+      el.innerHTML=`<div class="empty"><h3>What are you looking for?</h3><p>Pick one to start. You can switch any time.</p><div class="mode-pick">${MODES.map(([k,l])=>`<button class="btn${k==="both"?" ghost":""}" type="button" data-mode="${k}">${l}</button>`).join("")}</div></div>`;
+    }else if(finding){
+      el.innerHTML=`<div class="empty"><h3>Finding your location</h3><p>One moment.</p></div>`;
+    }else if(!n||!Number.isFinite(n.lat)){
+      el.innerHTML=`<div class="empty"><h3>Where should we look?</h3><p>Use your current location or pick any city, town or address.</p><div class="row-btns" style="justify-content:center"><button class="btn" id="near-go" type="button">Use my current location</button><button class="btn ghost" id="loc-change" type="button">Pick a location</button></div></div>`;
+    }else if(!n.maxed){
+      const r=n.radius||STEPS[0];
+      el.innerHTML=`<div class="empty"><h3>${r>STEPS[0]?"Looking farther out":"Finding places"}</h3><p>Searching restaurants, bars, cafés and things to do up to ${r} miles from ${esc(n.label||"you")}…</p></div>`;
+      if(!crawling) setTimeout(crawl,0);
+    }else{
+      el.innerHTML=`<div class="empty"><h3>You've seen everything within ${MAX_RADIUS} miles</h3><p>Your favorites are waiting in Saved.</p><div class="row-btns" style="justify-content:center"><button class="btn ghost" id="restart" type="button">Start over</button><button class="btn ghost" id="loc-change" type="button">Change location</button></div></div>`;
+    }
+    return;
+  }
+  el.innerHTML=cur.slice(0,3).map((x,i)=>cardHTML(x,["top","b1","b2"][i])).reverse().join("");
+  bindDrag(el.querySelector(".card.top"));
+  loadSummaries(cur.map(x=>x.id));
+  // Keep a healthy queue of unseen places; the loader widens the area on its own.
+  if(cur.length<QUEUE_TARGET&&!crawling) setTimeout(crawl,0);
+}
+const reduce=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+function commit(dir){
+  if(busy||!cur.length) return; busy=true;
+  const x=cur[0], c=$("deck").querySelector(".card.top");
+  if(c){c.style.transform=`translateX(${dir==="save"?130:-130}%) rotate(${dir==="save"?14:-14}deg)`;c.style.opacity="0";}
+  setTimeout(()=>{
+    const p=me();
+    p.hist=(p.hist||[]).concat([{id:x.id,dir,scores:p.scores.slice(),wasSaved:p.saved.includes(x.id)}]).slice(-30);
+    p.swiped[x.id]=dir; backTop=null;
+    if(dir==="save"){ if(!p.saved.includes(x.id)) p.saved.unshift(x.id); p.scores=p.scores.map((s,i)=>Math.round((s+.05*(x.tags[i]-s))*10)/10); toast(`Saved ${x.name}`); }
+    save(); busy=false; renderDeck();
+  },reduce()?0:260);
+}
+/* Back: bring back the last swiped card and undo whatever that swipe did. */
+function goBack(){
+  const p=me();
+  if(busy||!p.hist||!p.hist.length) return;
+  const h=p.hist.pop();
+  delete p.swiped[h.id];
+  if(h.dir==="save"){ p.scores=h.scores; if(!h.wasSaved) p.saved=p.saved.filter(i=>i!==h.id); }
+  save();
+  backTop=h.id;
+  renderDeck();
+  const x=findPlace(h.id); if(x) toast(`Back to ${x.name}`);
+}
+let backTop=null; // the card just brought back goes on top of the deck
+function bindDrag(c){
+  if(!c) return;
+  let sx=0,dx=0,on=false; const st=c.querySelector(".stamp");
+  c.addEventListener("pointerdown",e=>{if(e.button!==0||e.target.closest("a,button"))return;on=true;sx=e.clientX;dx=0;c.setPointerCapture(e.pointerId);c.classList.add("drag");});
+  c.addEventListener("pointermove",e=>{if(!on)return;dx=e.clientX-sx;c.style.transform=`translateX(${dx}px) rotate(${dx/20}deg)`;st.textContent=dx>0?"Save":"Skip";st.style.opacity=Math.min(1,Math.abs(dx)/110);});
+  const end=()=>{if(!on)return;on=false;c.classList.remove("drag");if(Math.abs(dx)>100)commit(dx>0?"save":"skip");else{c.style.transform="";st.style.opacity=0;}};
+  c.addEventListener("pointerup",end); c.addEventListener("pointercancel",end);
+}
+$("btn-save").onclick=()=>commit("save");
+$("btn-skip").onclick=()=>commit("skip");
+$("btn-back").onclick=goBack;
+document.addEventListener("keydown",e=>{
+  if(view!=="discover"||$("dlg").open||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+  if(e.key==="ArrowRight"){e.preventDefault();commit("save");}
+  if(e.key==="ArrowLeft"){e.preventDefault();commit("skip");}
+  if(e.key==="Backspace"||(e.key==="z"&&(e.ctrlKey||e.metaKey))){e.preventDefault();goBack();}
+});
+
+/* saved */
+function renderSaved(){
+  const p=me(), items=p.saved.map(findPlace).filter(Boolean);
+  $("saved").innerHTML=`<h1>Saved</h1>`+(items.length
+    ?`<ul class="list">${items.map(x=>`<li class="item">${x.id.startsWith("nb-")?`<div class="ph" style="width:88px;height:72px;border-radius:10px" aria-hidden="true"></div>`:`<img src="img/${x.id}.jpg" alt="">`}<div><b>${esc(x.name)}</b><span>${esc(x.addr)}</span></div><div class="links"><a href="${mapsURL(x)}" target="_blank" rel="noopener">Maps</a><button type="button" class="rev" data-reviews="${x.id}">Reviews</button>${x.website?`<a href="${esc(x.website)}" target="_blank" rel="noopener">Website</a>`:""}<button type="button" data-unsave="${x.id}">Remove</button></div></li>`).join("")}</ul>`
+    :`<p class="lede">Nothing saved yet. Swipe right on a place you'd like to try.</p><div><button class="btn" data-go="discover" type="button">Start swiping</button></div>`);
+}
+
+/* ---------- food vs activities ---------- */
+const FOOD_GROUPS=["Restaurant","Café","Fast food","Bakery","Ice cream","Pub","Brewery"];
+const ACTIVITY_GROUPS=["Bar","Park","Museum","Theater","Cinema","Music venue","Nightclub","Bookstore","Library","Gallery","Gym","Sports center",
+  "Bowling","Escape room","Arcade","Mini golf","Golf course","Pool","Ice rink","Nature area","Garden","Attraction","Winery","Dance studio","Community center","Trail"];
+const FOOD_TYPES=new Set([...FOOD_GROUPS,"Brewpub","Market"]);
+const isFood=x=>FOOD_TYPES.has(x.type);
+/* Category filters shown at the top. Each chip covers a few place types (curated types included). */
+const FILTERS={
+  food:[["Restaurants",["Restaurant"]],["Cafés and coffee",["Café"]],["Fast food",["Fast food"]],
+    ["Bakeries and sweets",["Bakery","Ice cream"]],["Pubs and breweries",["Pub","Brewery","Brewpub"]],["Markets",["Market"]]],
+  activities:[["Outdoors",["Park","Trail","Nature area","Garden","Golf course","Hike","Outdoors","Nature","Gardens"]],
+    ["Entertainment",["Cinema","Theater","Music venue","Nightclub","Shows"]],
+    ["Games and fun",["Bowling","Arcade","Escape room","Mini golf","Attraction"]],
+    ["Arts and culture",["Museum","Gallery","Library","Bookstore"]],
+    ["Fitness and sports",["Gym","Sports center","Pool","Ice rink","Dance studio"]],
+    ["Bars and drinks",["Bar","Winery"]],["Community",["Community center"]]]
+};
+const chipsForMode=()=>store.mode==="food"?FILTERS.food:store.mode==="activities"?FILTERS.activities:FILTERS.food.concat(FILTERS.activities);
+const picked=()=>(store.filt||[]).filter(l=>chipsForMode().some(c=>c[0]===l));
+const pickedTypes=()=>{ const p=picked(); return p.length?new Set(chipsForMode().filter(c=>p.includes(c[0])).flatMap(c=>c[1])):null; };
+const modeOK=x=>{
+  if(store.mode==="food"&&!isFood(x)) return false;
+  if(store.mode==="activities"&&isFood(x)) return false;
+  const t=pickedTypes(); return !t||t.has(x.type);
+};
+const modeGroups=()=>{
+  const all=store.mode==="food"?FOOD_GROUPS:store.mode==="activities"?ACTIVITY_GROUPS:FOOD_GROUPS.concat(ACTIVITY_GROUPS);
+  const t=pickedTypes(); return t?all.filter(g=>t.has(g)):all;
+};
+/* The filter bar is only rebuilt when the set of chips changes (switching Food/Activities/Both).
+   Otherwise the buttons stay put and just update which ones are selected, so the chip row keeps
+   its scroll position and the chip you tapped stays in view. */
+function renderFilters(){
+  const el=document.getElementById("filters"); if(!el) return;
+  if(!store.mode){ el.innerHTML=""; el.dataset.key=""; return; }
+  const p=picked();
+  const key=store.mode;
+  if(el.dataset.key!==key||!el.querySelector(".chip-row")){
+    const oldRow=el.querySelector(".chip-row"), keepScroll=oldRow&&el.dataset.key===key?oldRow.scrollLeft:0;
+    el.innerHTML=`<div class="seg mode-seg" role="group" aria-label="Show">${MODES.map(([k,l])=>`<button type="button" data-mode="${k}">${l}</button>`).join("")}</div>
+      <div class="seg sort-seg" role="group" aria-label="Sort by"><button type="button" data-sort="rated">Top rated</button><button type="button" data-sort="match">Best match</button></div>
+      <div class="chip-wrap"><div class="chip-row" role="group" aria-label="Categories"><button type="button" class="fchip" data-filt="*">All</button>${chipsForMode().map(([l])=>`<button type="button" class="fchip" data-filt="${esc(l)}">${esc(l)}</button>`).join("")}</div></div>`;
+    el.dataset.key=key;
+    const row=el.querySelector(".chip-row");
+    row.scrollLeft=keepScroll;
+    row.addEventListener("scroll",()=>updateChipFade(row),{passive:true});
+  }
+  el.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",store.mode===b.dataset.mode));
+  el.querySelectorAll("[data-sort]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sort==="match"?store.sort==="match":store.sort!=="match"));
+  el.querySelectorAll("[data-filt]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.filt==="*"?!p.length:p.includes(b.dataset.filt)));
+  updateChipFade(el.querySelector(".chip-row"));
+}
+/* Fade the edges of the chip row when there are more chips to scroll to. */
+function updateChipFade(row){
+  if(!row) return;
+  const wrap=row.parentElement;
+  wrap.classList.toggle("more-left",row.scrollLeft>4);
+  wrap.classList.toggle("more-right",row.scrollLeft+row.clientWidth<row.scrollWidth-4);
+}
+/* After a tap, make sure the chip that was tapped is fully visible. */
+function revealChip(label){
+  const row=document.querySelector(".chip-row"); if(!row) return;
+  const b=[...row.querySelectorAll("[data-filt]")].find(x=>x.dataset.filt===label);
+  if(b&&b.scrollIntoView) b.scrollIntoView({block:"nearest",inline:"nearest",behavior:"smooth"});
+}
+function toggleFilter(label){
+  let f=store.filt||[];
+  if(label==="*") f=[]; else f=f.includes(label)?f.filter(x=>x!==label):f.concat(label);
+  store.filt=f;
+  const n=store.nearby;
+  if(n&&Number.isFinite(n.lat)){ n.radius=STEPS[0]; n.maxed=false; }
+  crawler=null; backTop=null; save();
+  renderDeck(); crawl();
+}
+const MODES=[["food","Food"],["activities","Activities"],["both","Both"]];
+function setMode(m){
+  const first=!store.mode;
+  store.mode=m;
+  const n=store.nearby;
+  if(n&&Number.isFinite(n.lat)){ n.radius=STEPS[0]; n.maxed=false; }
+  crawler=null; backTop=null; save();
+  if(first) autoNearby(); else { renderDeck(); crawl(); }
+}
+
+/* ---------- food quiz ---------- */
+const ALLERGENS=[["peanut","Peanuts"],["treenut","Tree nuts"],["dairy","Milk and dairy"],["egg","Eggs"],["gluten","Wheat and gluten"],["soy","Soy"],["fish","Fish"],["shellfish","Shellfish"],["sesame","Sesame"]];
+const DIETS=[["none","No restrictions"],["vegetarian","Vegetarian"],["vegan","Vegan"],["pescatarian","Pescatarian"],["halal","Halal"],["kosher","Kosher"]];
+const INGREDIENTS=[["spicy","Spicy food"],["beef","Beef"],["pork","Pork"],["chicken","Chicken"],["seafood","Seafood"],["cheese","Cheese"],["mushrooms","Mushrooms"],["sweets","Sweets and desserts"]];
+const CUISINES=[
+  ["american","American",["american","burger","diner","southern","steak_house","sandwich","chicken","wings","hot_dog"]],
+  ["italian","Italian",["italian","pasta"]],["pizza","Pizza",["pizza"]],
+  ["mexican","Mexican",["mexican","tex-mex","tacos","taco","burrito","latin_american"]],
+  ["chinese","Chinese",["chinese","dim_sum","sichuan","cantonese","szechuan"]],
+  ["japanese","Japanese",["japanese","ramen","hibachi","teppanyaki","udon"]],["sushi","Sushi",["sushi","poke"]],
+  ["korean","Korean",["korean"]],["thai","Thai",["thai"]],["vietnamese","Vietnamese",["vietnamese","pho"]],
+  ["indian","Indian",["indian","pakistani","nepalese","curry"]],["mediterranean","Mediterranean and Greek",["mediterranean","greek"]],
+  ["middle_eastern","Middle Eastern",["middle_eastern","lebanese","turkish","arab","falafel","kebab","persian"]],
+  ["french","French",["french","crepe"]],["bbq","BBQ",["bbq","barbecue"]],["seafood","Seafood",["seafood","fish","fish_and_chips"]],
+  ["breakfast","Breakfast and brunch",["breakfast","brunch","pancake","bagel"]]];
+const SPICY=new Set(["thai","indian","mexican","korean","sichuan","szechuan","curry","tex-mex"]);
+const SEA=new Set(["seafood","fish","fish_and_chips","sushi","poke"]);
+const MEATY=new Set(["bbq","barbecue","steak_house","burger","hot_dog","wings"]);
+const cuisineLabel=c=>{const d=CUISINES.find(x=>x[2].includes(c));return d?d[1]:c.replace(/_/g," ").replace(/\b\w/g,m=>m.toUpperCase());};
+/* How well a food place fits the visitor's food answers: score change, reasons, allergy note. */
+function foodInfo(x){
+  const f=me().food;
+  if(!f||!isFood(x)) return {adj:0,reasons:[],warn:""};
+  const cs=x.cuisine||[], has=set=>cs.some(c=>set.has(c));
+  let adj=0; const reasons=[];
+  for(const [key,label,tags] of CUISINES){
+    if(!cs.some(c=>tags.includes(c))) continue;
+    const v=(f.cuisines||{})[key]||0;
+    if(v===2){adj+=18;reasons.push(label);} else if(v===1){adj+=8;reasons.push(label);} else if(v===-1) adj-=25;
+  }
+  const ing=f.ingredients||{}, al=f.allergies||[], diet=f.diet||"none";
+  if(has(SPICY)){ if(ing.spicy===1){adj+=6;reasons.push("spicy");} else if(ing.spicy===-1) adj-=8; }
+  const noSea=ing.seafood===-1||diet==="vegetarian"||diet==="vegan"||al.includes("fish")||al.includes("shellfish");
+  if(has(SEA)&&noSea) adj-=30;
+  if(has(MEATY)&&(ing.beef===-1||ing.pork===-1||["vegetarian","vegan","pescatarian"].includes(diet))) adj-=15;
+  if(ing.sweets===1&&(x.type==="Ice cream"||x.type==="Bakery"||cs.some(c=>/dessert|donut|ice_cream|cake/.test(c)))){adj+=10;reasons.push("sweets");}
+  const d=x.diet||{};
+  if((diet==="vegetarian"&&(d.vegetarian||d.vegan||cs.includes("vegetarian")))||(diet==="vegan"&&(d.vegan||cs.includes("vegan")))){adj+=15;reasons.push(`${diet} options`);}
+  if((diet==="halal"&&d.halal)||(diet==="kosher"&&d.kosher)){adj+=15;reasons.push(diet);}
+  if(al.includes("gluten")&&d.gluten_free){adj+=10;reasons.push("gluten-free options");}
+  let warn="";
+  const names=al.map(k=>(ALLERGENS.find(a=>a[0]===k)||[,k])[1].toLowerCase());
+  if(has(SEA)&&(al.includes("fish")||al.includes("shellfish"))) warn="Seafood spot. You listed a fish or shellfish allergy.";
+  else if(names.length) warn=`Ask staff about ${names.join(", ")} before ordering.`;
+  return {adj:Math.max(-40,Math.min(30,adj)),reasons:[...new Set(reasons)].slice(0,3),warn};
+}
+function foodSummary(f){
+  if(!f) return "Tell us about allergies, diet and favorite cuisines, and we'll rank restaurants to match.";
+  const loves=CUISINES.filter(c=>(f.cuisines||{})[c[0]]===2).map(c=>c[1]);
+  const al=(f.allergies||[]).map(k=>(ALLERGENS.find(a=>a[0]===k)||[,k])[1]);
+  const parts=[];
+  if(loves.length) parts.push(`You love ${loves.slice(0,4).join(", ")}${loves.length>4?" and more":""}.`);
+  if(f.diet&&f.diet!=="none") parts.push(`Diet: ${(DIETS.find(d=>d[0]===f.diet)||[,f.diet])[1]}.`);
+  parts.push(al.length?`Allergies: ${al.join(", ")}.`:"No allergies listed.");
+  return parts.join(" ");
+}
+let fq=null; // food quiz in progress: { step, data }
+function startFoodQuiz(){
+  const f=me().food||{};
+  fq={step:0,data:{allergies:(f.allergies||[]).slice(),diet:f.diet||"none",ingredients:{...(f.ingredients||{})},cuisines:{...(f.cuisines||{})}}};
+  renderFoodQuiz();
+}
+function renderFoodQuiz(){
+  const d=fq.data, steps=4;
+  const head=(t,sub)=>`<div class="qtop"><span>Food quiz · ${fq.step+1} of ${steps}</span><button class="nav" id="fq-x" type="button">Exit</button></div>
+    <div class="bar"><span style="width:${fq.step/steps*100}%"></span></div><h1>${t}</h1><p class="lede">${sub}</p>`;
+  const nav=`<div class="row-btns"><button class="btn ghost" id="fq-back" type="button" ${fq.step?"":"disabled"}>Back</button><button class="btn" id="fq-next" type="button">${fq.step===steps-1?"Save my food preferences":"Next"}</button></div>`;
+  let body="";
+  if(fq.step===0){
+    body=head("Any food allergies?","Pick all that apply. We'll flag them on restaurant cards. Always confirm with staff before ordering.")+
+      `<div class="chips-grid">${ALLERGENS.map(([k,l])=>`<button type="button" class="chip-btn" data-al="${k}" aria-pressed="${d.allergies.includes(k)}">${l}</button>`).join("")}
+       <button type="button" class="chip-btn" data-al="none" aria-pressed="${!d.allergies.length}">None</button></div>`;
+  }else if(fq.step===1){
+    body=head("How do you eat?","Pick the one that fits best.")+
+      `<div class="chips-grid">${DIETS.map(([k,l])=>`<button type="button" class="chip-btn" data-diet="${k}" aria-pressed="${d.diet===k}">${l}</button>`).join("")}</div>`;
+  }else if(fq.step===2){
+    body=head("Ingredients","Tell us what you love and what you'd rather avoid.")+
+      `<div class="rate-list">${INGREDIENTS.map(([k,l])=>triRow("ing",k,l,d.ingredients[k],[[1,"Love"],[0,"Fine"],[-1,"Avoid"]])).join("")}</div>`;
+  }else{
+    body=head("Favorite cuisines","Rate the ones you have an opinion on. Skip the rest.")+
+      `<div class="rate-list">${CUISINES.map(([k,l])=>triRow("cu",k,l,d.cuisines[k],[[2,"Love"],[1,"Like"],[-1,"Not for me"]])).join("")}</div>`;
+  }
+  $("you").innerHTML=body+nav;
+  const you=$("you");
+  you.querySelectorAll("[data-al]").forEach(b=>b.onclick=()=>{
+    const k=b.dataset.al;
+    if(k==="none") d.allergies=[]; else d.allergies=d.allergies.includes(k)?d.allergies.filter(x=>x!==k):d.allergies.concat(k);
+    renderFoodQuiz();
+  });
+  you.querySelectorAll("[data-diet]").forEach(b=>b.onclick=()=>{d.diet=b.dataset.diet;renderFoodQuiz();});
+  you.querySelectorAll("[data-tri]").forEach(b=>b.onclick=()=>{
+    const [kind,k,v]=b.dataset.tri.split("|"); const obj=kind==="ing"?d.ingredients:d.cuisines; const val=+v;
+    obj[k]=obj[k]===val?(kind==="ing"?0:0):val; renderFoodQuiz();
+  });
+  $("fq-x").onclick=()=>{fq=null;renderYou();};
+  $("fq-back").onclick=()=>{if(fq.step){fq.step--;renderFoodQuiz();}};
+  $("fq-next").onclick=()=>{
+    if(fq.step<steps-1){fq.step++;renderFoodQuiz();scrollTo(0,0);return;}
+    me().food=d; save(); fq=null; toast("Food preferences saved"); renderYou();
+  };
+}
+function triRow(kind,k,label,val,opts){
+  return `<div class="rate-row"><span>${label}</span><div class="seg">${opts.map(([v,t])=>`<button type="button" data-tri="${kind}|${k}|${v}" aria-pressed="${val===v}">${t}</button>`).join("")}</div></div>`;
+}
+
+/* you + quiz */
+function dimBars(s){return `<div class="dims">${DIMS.map((d,i)=>`<div class="dim"><div class="row"><b>${d.name}</b><span>${Math.round(s[i])}</span></div><div class="track"><i style="left:${s[i]}%"></i></div><div class="ends"><span>${d.lo}</span><span>${d.hi}</span></div></div>`).join("")}</div>`;}
+function renderYou(){
+  const p=me(), a=acct();
+  $("you").innerHTML=`<h1>${a?esc(a.name)+"'s profile":"Your profile"}</h1>
+    <p class="lede">${p.answers?summary(p.scores):"Answer 15 quick statements and your deck will rank places by how well they fit you. Until then, everyone starts at 50."}</p>
+    <div class="box">${dimBars(p.scores)}</div>
+    <div class="row-btns"><button class="btn" id="startq" type="button">${p.answers?"Retake the personality quiz":"Take the 2-minute quiz"}</button>${a?"":`<button class="btn ghost" data-open="new" type="button">Create an account</button>`}</div>
+    <h2 class="sub-h">Food preferences</h2>
+    <p class="lede">${esc(foodSummary(p.food))}</p>
+    <div class="row-btns"><button class="btn${p.food?" ghost":""}" id="startfq" type="button">${p.food?"Edit food preferences":"Take the food quiz"}</button></div>`;
+  $("startq").onclick=startQuiz;
+  $("startfq").onclick=startFoodQuiz;
+}
+let qi=0,qa=[];
+function startQuiz(){qi=0;qa=new Array(15).fill(null);renderQ();}
+function renderQ(){
+  if(qi>=15) return finishQ();
+  const idx=ORDER[qi];
+  $("you").innerHTML=`<div class="qtop"><span>${qi+1} of 15</span><button class="nav" id="qx" type="button">Exit</button></div>
+    <div class="bar"><span style="width:${qi/15*100}%"></span></div>
+    <h1 class="q">${esc(Q[idx][0])}</h1>
+    <div class="scale" role="group" aria-label="How much do you agree?">${SCALE.map((s,i)=>`<button class="opt" type="button" data-a="${i+1}" aria-pressed="${qa[idx]===i+1}"><b>${i+1}</b>${s}</button>`).join("")}</div>
+    <div><button class="btn ghost" id="qb" type="button" ${qi?"":"disabled"}>Back</button></div>`;
+  $("you").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{qa[idx]=+b.dataset.a;qi++;renderQ();});
+  $("qb").onclick=()=>{if(qi){qi--;renderQ();}};
+  $("qx").onclick=renderYou;
+}
+function finishQ(){
+  const p=me(); p.answers=qa.slice(); p.scores=scoreAnswers(p.answers); p.swiped={}; p.hist=[]; save();
+  $("you").innerHTML=`<p class="lede">Your results</p><h1>${summary(p.scores)}</h1><div class="box">${dimBars(p.scores)}</div>
+    <div class="row-btns"><button class="btn" data-go="discover" type="button">See my matches</button>${acct()?"":`<button class="btn ghost" data-open="new" type="button">Save with an account</button>`}</div>`;
+}
+
+/* views */
+let view="discover";
+function show(v){
+  view=["saved","you"].includes(v)?v:"discover";
+  ["discover","saved","you"].forEach(n=>$("v-"+n).hidden=n!==view);
+  document.querySelectorAll(".nav[data-go]").forEach(n=>n.setAttribute("aria-current",n.dataset.go===view?"page":"false"));
+  renderAcct();
+  if(view==="discover") renderDeck(); else if(view==="saved") renderSaved(); else renderYou();
+  scrollTo(0,0);
+}
+function go(v){ if(location.hash==="#"+v) show(v); else location.hash=v; }
+addEventListener("hashchange",()=>show(location.hash.slice(1)));
+
+/* dialog */
+const dlg=$("dlg");
+function openDlg(m){setTab(m);$("n-err").textContent=$("i-err").textContent="";try{dlg.showModal();}catch(e){dlg.setAttribute("open","");}(m==="new"?$("n-name"):$("i-email")).focus();}
+function setTab(m){$("tab-new").setAttribute("aria-selected",m==="new");$("tab-in").setAttribute("aria-selected",m!=="new");$("f-new").hidden=m!=="new";$("f-in").hidden=m==="new";$("dlg-title").textContent=m==="new"?"Join the flock":"Welcome back";}
+$("tab-new").onclick=()=>setTab("new"); $("tab-in").onclick=()=>setTab("in"); $("dlg-x").onclick=()=>dlg.close();
+const okEmail=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+function signIn(email,msg){store.current=email;save();dlg.close();show(view);toast(msg);}
+$("f-new").addEventListener("submit",e=>{
+  e.preventDefault();
+  const name=$("n-name").value.trim(),email=$("n-email").value.trim().toLowerCase(),pass=$("n-pass").value,zip=$("n-zip").value.trim();
+  const err=!name?"Enter your first name.":!okEmail(email)?"Enter a valid email, like name@example.com.":pass.length<8?"Use a password with at least 8 characters.":!/^\d{5}$/.test(zip)?"Enter a 5-digit ZIP code.":store.users[email]?"That email already has an account here. Log in instead.":"";
+  if(err){$("n-err").textContent=err;return;}
+  const g=store.guest; store.users[email]={name,email,zip,answers:g.answers,scores:g.scores.slice(),swiped:{...g.swiped},saved:g.saved.slice()}; store.guest=blank();
+  $("f-new").reset(); signIn(email,`Welcome, ${name}.`);
+  if(!me().answers) setTimeout(()=>{go("you");startQuiz();},350);
+});
+$("f-in").addEventListener("submit",e=>{
+  e.preventDefault();
+  const email=$("i-email").value.trim().toLowerCase(),pass=$("i-pass").value;
+  if(email==="demo@demo.com") return demo();
+  const err=!okEmail(email)?"Enter a valid email.":!pass?"Enter your password.":!store.users[email]?"No account with that email in this browser. Create one first.":"";
+  if(err){$("i-err").textContent=err;return;}
+  $("f-in").reset(); signIn(email,`Welcome back, ${store.users[email].name}.`);
+});
+function demo(){
+  if(!store.users["demo@demo.com"]) store.users["demo@demo.com"]={name:"Demo",email:"demo@demo.com",zip:"16801",answers:DEMO_ANS.slice(),scores:scoreAnswers(DEMO_ANS),swiped:{},saved:[]};
+  $("f-in").reset(); signIn("demo@demo.com","Logged in to the demo account.");
+}
+$("demo").onclick=demo;
+
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-sort],[data-more],#i-x,[data-filt],[data-mode],[data-go],[data-open],[data-unsave],[data-reviews],[data-loc],#logout,#restart,#near-go,#near-sc,#r-x,#loc-change,#loc-cancel,#loc-here"); if(!t) return;
+  if(t.dataset.sort){ store.sort=t.dataset.sort; backTop=null; save(); renderDeck(); return; }
+  if(t.dataset.more) return openDetails(t.dataset.more);
+  if(t.id==="i-x") return $("idlg").close();
+  if(t.dataset.reviews&&$("idlg").open) $("idlg").close();
+  if(t.dataset.filt){ const l=t.dataset.filt; toggleFilter(l); revealChip(l); return; }
+  if(t.dataset.mode) return setMode(t.dataset.mode);
+  if(t.id==="loc-change"){ pickerOpen=true; renderNear(); return; }
+  if(t.id==="loc-cancel"){ pickerOpen=false; renderNear(); return; }
+  if(t.id==="loc-here"){ pickerOpen=false; return useCurrent(true); }
+  if(t.dataset.loc) return chooseLocation(+t.dataset.loc);
+  if(t.dataset.reviews) return openReviews(t.dataset.reviews);
+  if(t.id==="r-x") return $("rdlg").close();
+  if(t.dataset.open&&$("rdlg").open) $("rdlg").close();
+  if(t.id==="near-go"){ pickerOpen=false; return useCurrent(true); }
+  if(t.dataset.go) go(t.dataset.go);
+  else if(t.dataset.open) openDlg(t.dataset.open);
+  else if(t.dataset.unsave){const p=me();p.saved=p.saved.filter(i=>i!==t.dataset.unsave);save();renderSaved();}
+  else if(t.id==="logout"){store.current=null;save();show(view);toast("Logged out.");}
+  else if(t.id==="restart"){me().swiped={};me().hist=[];save();renderDeck();}
+});
+let tt; function toast(m){let el=document.querySelector(".toast");if(!el){el=document.createElement("div");el.className="toast";el.setAttribute("role","status");document.body.appendChild(el);}el.textContent=m;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,2200);}
+
+$("credits").innerHTML=L.map(x=>`<li>${esc(x.name)}${x.rep?" (representative photo)":""}: ${esc(x.credit)}, via Wikimedia Commons</li>`).join("");
+show(location.hash.slice(1)||"discover");
+if(document.readyState==="complete") autoNearby(); else addEventListener("load",autoNearby);
+</script>
+</body>
+</html>

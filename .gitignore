@@ -1,0 +1,10 @@
+# Vercel's local project link and build output
+.vercel/
+birds-of-a-feather/.vercel/
+node_modules/
+.env*
+# Editor and OS files
+.DS_Store
+Thumbs.db
+# Local preview server config
+.claude/

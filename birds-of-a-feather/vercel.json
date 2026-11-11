@@ -1,0 +1,15 @@
+{
+  "functions": {
+    "api/whereami.js": { "maxDuration": 10 },
+    "api/preview.js": { "maxDuration": 20 },
+    "api/reviews.js": { "maxDuration": 10 }
+  },
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "birds-of-a-feather-lake.vercel.app" }],
+      "destination": "https://birds-of-a-feather-app.vercel.app/$1",
+      "permanent": true
+    }
+  ]
+}
