@@ -3,7 +3,10 @@
 //         reviews/_summary.json holds { <placeId>: { sum, count } } for star badges.
 // GET  /api/reviews?place=<id>          -> { reviews: [...], avg, count }
 // GET  /api/reviews?places=<id>,<id>    -> { summary: { <id>: { avg, count } } }
-// POST /api/reviews { place, name, rating, text } -> { ok: true, review }
+// POST /api/reviews { place, name, rating, text, photo? } -> { ok: true, review }
+//      photo: a JPEG as a data URL (the browser shrinks it first); saved as photos/<placeId>/<time>.jpg
+// GET  /api/reviews?photo=<placeId>/<time>.jpg -> the photo itself
+// The newest review photo becomes that place's card picture when its website has none.
 import { get, put } from "@vercel/blob";
 
 const MAX_PER_PLACE = 200;
@@ -57,11 +60,22 @@ export default async function handler(req, res) {
   try {
     if (req.method === "GET") {
       const q = req.query || {};
+      if (q.photo) {
+        const m = /^([a-z0-9-]{2,40})\/(\d{10,15})\.jpg$/i.exec(String(q.photo));
+        if (!m) return res.status(400).json({ error: "bad_photo" });
+        const r = await get(`photos/${m[1]}/${m[2]}.jpg`, { access: "private" });
+        if (!r || r.statusCode !== 200) return res.status(404).json({ error: "not_found" });
+        const buf = Buffer.from(await new Response(r.stream).arrayBuffer());
+        res.setHeader("Content-Type", "image/jpeg");
+        res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        return res.status(200).send(buf);
+      }
       if (q.places) {
         const ids = String(q.places).split(",").filter(validId).slice(0, 40);
         const all = await getSummary();
         const summary = {};
-        for (const id of ids) if (all[id] && all[id].count) summary[id] = { avg: avgOf(all[id]), count: all[id].count };
+        for (const id of ids) if (all[id] && (all[id].count || all[id].photo)) summary[id] = { avg: avgOf(all[id]), count: all[id].count || 0, ...(all[id].photo ? { photo: all[id].photo } : {}) };
         return res.status(200).json({ summary });
       }
       if (!validId(q.place)) return res.status(400).json({ error: "bad_place" });
@@ -84,6 +98,17 @@ export default async function handler(req, res) {
       if (!(rating >= 1 && rating <= 5)) return res.status(400).json({ error: "bad_rating", message: "Pick 1 to 5 stars." });
       if (review.text.length < 3) return res.status(400).json({ error: "too_short", message: "Write a few words about your visit." });
 
+      // Optional photo: must really be a JPEG, at most 1.5 MB.
+      if (b.photo) {
+        const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(b.photo));
+        const buf = m ? Buffer.from(m[1], "base64") : null;
+        if (!buf || buf.length < 1000 || buf.length > 1.5 * 1024 * 1024 || buf[0] !== 0xff || buf[1] !== 0xd8 || buf[2] !== 0xff)
+          return res.status(400).json({ error: "bad_photo", message: "That photo couldn't be used. Try a different one." });
+        const file = `${b.place}/${review.at}.jpg`;
+        await put(`photos/${file}`, buf, { access: "private", contentType: "image/jpeg", addRandomSuffix: false, allowOverwrite: true });
+        review.photo = file;
+      }
+
       const path = `reviews/${b.place}.json`;
       const list = await readJson(path, []);
       list.unshift(review);
@@ -91,7 +116,8 @@ export default async function handler(req, res) {
       await writeJson(path, kept);
 
       const all = await readJson(SUMMARY, {});
-      all[b.place] = { sum: kept.reduce((s, r) => s + r.rating, 0), count: kept.length };
+      const newestPhoto = (kept.find((r) => r.photo) || {}).photo;
+      all[b.place] = { sum: kept.reduce((s, r) => s + r.rating, 0), count: kept.length, ...(newestPhoto ? { photo: newestPhoto } : {}) };
       await writeJson(SUMMARY, all);
       summaryCache = { at: Date.now(), data: all };
 

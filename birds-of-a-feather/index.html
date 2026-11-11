@@ -145,7 +145,17 @@ main{flex:1;display:flex}
 .card.b2{transform:translateY(24px) scale(.9);opacity:0}
 .card.top{cursor:grab}
 .card.drag{transition:none;cursor:grabbing}
-.photo{position:relative;flex:1 1 58%;min-height:0;background:var(--soft)}
+.photo{position:relative;flex:1 1 74%;min-height:0;background:var(--soft)}
+/* The photo is the focus; the description waits behind "About this place". */
+.card .info{flex:0 1 auto;max-height:62%;overflow:hidden;padding:12px 18px 14px;gap:5px}
+.card .info:has(.c-about[open]){overflow-y:auto}
+.c-about{border-top:1px solid var(--line);padding-top:6px}
+.c-about summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--accent);list-style:none;display:flex;align-items:center;gap:6px;padding:2px 0}
+.c-about summary::-webkit-details-marker{display:none}
+.c-about summary::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+.c-about[open] summary::after{transform:rotate(-135deg) translateY(-1px)}
+.c-about-body{display:grid;gap:6px;padding-top:6px}
+.c-about-body .d{font-size:14px;color:var(--muted)}
 .photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 .photo::before{content:attr(data-type);position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-size:38px;color:var(--accent);opacity:.8;padding:0 20px;text-align:center;background:radial-gradient(120% 90% at 20% 10%,var(--soft),var(--bg) 70%)}
 .photo img.pending{visibility:hidden}
@@ -166,7 +176,7 @@ main{flex:1;display:flex}
 .rate-row .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .sub-h{font-size:24px;margin-top:10px}
 @media (min-width:900px){
-  .deck{width:min(500px,40vw);height:min(780px,calc(100dvh - 375px));min-height:400px}
+  .deck{width:min(500px,40vw);height:min(780px,calc(100dvh - 420px));min-height:400px}
   .info h3{font-size:26px}
   .act{width:76px;height:76px}
   .act.small{width:58px;height:58px}
@@ -196,6 +206,10 @@ main{flex:1;display:flex}
 .idlg .dlg-hd,.idlg .i-body{padding:0 22px}
 .i-photo{position:relative;height:220px;background:var(--soft);border-radius:20px 20px 0 0;overflow:hidden}
 .i-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.r-photo{display:grid;gap:6px;font-size:14px}
+.r-photo input{font-size:14px}
+.r-photo-prev{max-width:160px;max-height:120px;border-radius:10px;object-fit:cover}
+.rv-photo{display:block;max-width:100%;max-height:260px;border-radius:10px;margin:6px 0;object-fit:cover}
 .i-photo .credit{position:absolute;right:8px;bottom:6px;font-size:10px;background:rgba(255,253,249,.85);color:#2a201a;padding:1px 6px;border-radius:6px}
 .i-body{display:grid;gap:12px}
 .i-kind{font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
@@ -533,9 +547,13 @@ function renderNear(){
   if(n&&Number.isFinite(n.lat)){
     const r=n.radius||7;
     const approx=!n.manual&&!n.precise;
+    // An always-visible search box, so a new city or address is one step away. Keep what's typed across redraws.
+    const old=$("quick-q"), typed=old?old.value:"", focused=old&&document.activeElement===old;
     el.innerHTML=`<button class="loc-pill" id="loc-change" type="button" aria-label="Change search location">${pin}<span class="lp-label">Search location</span><b>${esc(n.label||"Your location")}</b>${approx?`<span class="lp-approx">approximate</span>`:""}${r>7?`<span class="lp-approx">within ${r} mi</span>`:""}<span class="lp-chg">Change</span></button>`
+      +`<form id="quick-form" class="loc-form quick" role="search"><input id="quick-q" type="search" placeholder="Search a city, town or address" aria-label="Search for a location" autocomplete="off"><button class="pill solid" type="submit">Search</button></form>`
       +(approx?`<button class="lnk" id="loc-here" type="button">Use my exact location</button>`:"")
       +(crawling?`<span class="hint">Finding more places…</span>`:"");
+    const q=$("quick-q"); if(typed) q.value=typed; if(focused){ q.focus(); try{q.setSelectionRange(typed.length,typed.length);}catch(e){} }
   }else{
     el.innerHTML=modeBar+`${nearMsg?`<span>${esc(nearMsg)}</span>`:""}<button class="lnk" id="near-go" type="button">Use my current location</button><button class="lnk" id="loc-change" type="button">Pick a location</button>`;
   }
@@ -553,14 +571,122 @@ function getPosition(){
 }
 /* Ask our server for each business website's preview photo (6 seconds max). */
 async function addPhotos(places){
-  const sites=[...new Set(places.filter(p=>p.website&&(!p.image||!p.desc)).map(p=>p.website))].slice(0,20);
-  if(!sites.length) return;
-  try{
+  // Work on the saved place itself (the deck hands out copies), and keep the catalog in step.
+  const saved=id=>{ const n=store.nearby; const o=n&&n.places&&n.places.find(q=>q.id===id); if(o) store.catalog[id]=o; return o; };
+  places=places.map(p=>p&&(saved(p.id)||p));
+  // Websites often arrive after a place is first found, so this runs again as cards come up.
+  const todo=places.filter(p=>p&&p.website&&!p.siteTried&&(!p.image||!p.desc)).slice(0,20);
+  const sites=[...new Set(todo.map(p=>p.website))];
+  if(sites.length) try{
     const r=await fetch("/api/preview?v=2&urls="+encodeURIComponent(sites.join("|")),{signal:AbortSignal.timeout(9000)});
-    if(!r.ok) return;
-    const {images,descs}=await r.json();
-    places.forEach(p=>{ if(!p.image&&images[p.website]) p.image=images[p.website]; if(!p.desc&&descs&&descs[p.website]) p.desc=descs[p.website]; });
+    if(r.ok){
+      const {images,descs}=await r.json();
+      todo.forEach(p=>{ p.siteTried=true; if(!p.image&&images[p.website]&&!isLogo(images[p.website])&&claimImg(images[p.website],p.id)) p.image=images[p.website]; if(!p.desc&&descs&&descs[p.website]) p.desc=descs[p.website]; });
+      if(view==="discover") refreshPhotos(todo.filter(p=>p.image));
+    }
   }catch(e){}
+  await addGooglePhotos(places.filter(p=>p&&(!p.website||p.siteTried)));
+  await addCommonsPhotos(places.filter(p=>p&&(!p.website||p.siteTried)));
+}
+/* Google Maps photos (visitor photos on the place's Google listing), when the site has a Google key.
+   Trails keep their trail photos. */
+let gOff=false;
+const hasOwn=p=>p.image&&!isLogo(p.image)&&(usedImgs()[imgKey(p.image)]||p.id)===p.id;
+async function addGooglePhotos(places){
+  if(gOff) return;
+  const need=places.filter(p=>p.id.startsWith("nb-")&&!p.trail&&!hasOwn(p)&&!p.gTried&&Number.isFinite(p.lat));
+  if(!need.length) return;
+  need.forEach(p=>p.gTried=true);
+  let next=0; const found=[];
+  const worker=async()=>{ while(next<need.length&&!gOff){ const p=need[next++];
+    try{
+      const r=await fetch(`/api/gphoto?q=${encodeURIComponent(p.name+(p.addr?", "+p.addr:""))}&lat=${p.lat}&lon=${p.lon}`,{signal:AbortSignal.timeout(12000)});
+      const d=await r.json();
+      if(d.off){ gOff=true; need.forEach(q=>delete q.gTried); return; }
+      if(d.photo&&claimImg(d.photo,p.id)){ p.gimage=d.photo; p.gby=d.by||""; found.push(p); }
+    }catch(e){} } };
+  await Promise.all([worker(),worker(),worker(),worker()]);
+  if(found.length&&view==="discover") refreshPhotos(found);
+}
+/* ---------- one photo per place, never shared ----------
+   Every picture belongs to a single place. A chain's websites often share one photo, so the
+   second location using it loses it and looks for its own. */
+function usedImgs(){ const n=store.nearby||{}; return n.usedImg||(n.usedImg={}); }
+const imgKey=u=>String(u||"").replace(/^https?:\/\//,"").replace(/[?#].*$/,"").toLowerCase();
+function claimImg(u,id){ const m=usedImgs(), k=imgKey(u); if(!k) return false; if(m[k]&&m[k]!==id) return false; m[k]=id; return true; }
+/* Real photos of the place itself, from Wikimedia Commons:
+   1) the photo its Wikidata / Commons entry names (landmarks, museums, parks, venues),
+   2) photos taken right at that spot, preferring ones whose title names the place. */
+const COMMONS="https://commons.wikimedia.org/w/api.php?format=json&origin=*&";
+const BAD_FILE=/\.(svg|pdf|tiff?|gif|webm|ogv|ogg|mp3|wav|djvu)$|\b(map|plan|logo|diagram|chart|locator|seal|flag|coat of arms|sign(age)?|menu|receipt|screenshot)\b/i;
+const NATURE=/^(Park|Garden|Nature area|Trail|Golf course)$/;
+const nameWords=n=>String(n||"").toLowerCase().replace(/['’]/g,"").split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!/^(the|and|restaurant|cafe|coffee|grill|house|kitchen|street|state|park|center|centre|company|bar|pub)$/.test(w));
+async function commonsInfo(titles){
+  const out={}; if(!titles.length) return out;
+  const r=await fetch(COMMONS+"action=query&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=900&titles="+encodeURIComponent(titles.join("|")),{signal:AbortSignal.timeout(8000)});
+  const d=await r.json();
+  Object.values(d.query&&d.query.pages||{}).forEach(pg=>{ const ii=pg.imageinfo&&pg.imageinfo[0]; if(ii) out[pg.title]=ii; });
+  return out;
+}
+function setCommons(p,title,ii){
+  const url=ii.thumburl||ii.url; if(!url||!claimImg(url,p.id)) return false;
+  const md=ii.extmetadata||{}, artist=String((md.Artist&&md.Artist.value)||"").replace(/<[^>]+>/g,"").trim().slice(0,80);
+  p.cimage=url; p.imgCredit={by:artist||"Wikimedia Commons",lic:(md.LicenseShortName&&md.LicenseShortName.value)||"",page:ii.descriptionurl||("https://commons.wikimedia.org/wiki/"+encodeURIComponent(title))};
+  return true;
+}
+async function addCommonsPhotos(places){
+  const ownOK=p=>p.image&&!isLogo(p.image)&&(usedImgs()[imgKey(p.image)]||p.id)===p.id;
+  const need=places.filter(p=>p&&p.id.startsWith("nb-")&&!ownOK(p)&&!p.imgTried);
+  if(!need.length) return;
+  need.forEach(p=>p.imgTried=true);
+  try{
+    // 1) Photos named by Wikidata (P18) or the map's wikimedia_commons tag.
+    const wd=need.filter(p=>p.wikidata&&/^Q\d+$/.test(p.wikidata));
+    const fileFor={};
+    need.forEach(p=>{ if(p.commons&&/^File:/i.test(p.commons)) fileFor[p.id]=p.commons.replace(/^file:/i,"File:"); });
+    for(let i=0;i<wd.length;i+=50){
+      const ids=wd.slice(i,i+50).map(p=>p.wikidata).join("|");
+      const r=await fetch("https://www.wikidata.org/w/api.php?action=wbgetentities&props=claims&format=json&origin=*&ids="+ids,{signal:AbortSignal.timeout(8000)});
+      const d=await r.json();
+      wd.slice(i,i+50).forEach(p=>{ const c=d.entities&&d.entities[p.wikidata]&&d.entities[p.wikidata].claims; const f=c&&c.P18&&c.P18[0].mainsnak.datavalue&&c.P18[0].mainsnak.datavalue.value; if(f&&!fileFor[p.id]) fileFor[p.id]="File:"+f; });
+    }
+    const named=Object.entries(fileFor).filter(([,t])=>!BAD_FILE.test(t));
+    for(let i=0;i<named.length;i+=40){
+      const chunk=named.slice(i,i+40), info=await commonsInfo(chunk.map(([,t])=>t.replace(/_/g," ")));
+      chunk.forEach(([id,t])=>{ const p=need.find(q=>q.id===id), k=t.replace(/_/g," "); if(p&&info[k]) setCommons(p,k,info[k]); });
+    }
+    // 2) Photos taken at the spot (a few at a time, to be gentle with the service).
+    const rest=need.filter(p=>!p.cimage&&Number.isFinite(p.lat));
+    let next=0;
+    const worker=async()=>{ while(next<rest.length){ const p=rest[next++]; try{ await nearbyCommons(p); }catch(e){} } };
+    await Promise.all([worker(),worker(),worker(),worker()]);
+  }catch(e){}
+  if(view==="discover") refreshPhotos(need);
+}
+async function nearbyCommons(p){
+  const radius=NATURE.test(p.type)?400:p.type==="Attraction"||p.type==="Museum"||p.type==="Theater"||p.type==="Music venue"||p.type==="Library"?120:60;
+  const r=await fetch(COMMONS+`action=query&list=geosearch&gsnamespace=6&gslimit=25&gsradius=${radius}&gscoord=${p.lat}|${p.lon}`,{signal:AbortSignal.timeout(8000)});
+  const d=await r.json();
+  const hits=(d.query&&d.query.geosearch||[]).filter(h=>!BAD_FILE.test(h.title));
+  if(!hits.length) return;
+  const words=nameWords(p.name);
+  const named=hits.filter(h=>{ const t=h.title.toLowerCase().replace(/['’]/g,""); return words.length&&words.some(w=>t.includes(w)); });
+  // Without a title naming the place, only trust a photo taken practically on top of it
+  // (or anywhere in a park / on a trail, where the scenery is the place).
+  // Restaurants, cafés and bars: only a photo that names the place (a street shot nearby could be anything).
+  const close=isFood(p)||/^(Bar|Pub|Nightclub|Brewery|Brewpub)$/.test(p.type)?[]:hits.filter(h=>NATURE.test(p.type)||h.dist<=(radius>60?50:25));
+  const picks=[...named,...close.filter(h=>!named.includes(h))].slice(0,6);
+  if(!picks.length) return;
+  const info=await commonsInfo(picks.map(h=>h.title));
+  for(const h of picks){ const ii=info[h.title]; if(ii&&(ii.width||900)>=400&&setCommons(p,h.title,ii)) return; }
+}
+/* Swap in newly found photos on cards already on screen, without redrawing the deck. */
+function refreshPhotos(places){
+  places.forEach(p=>{ const card=document.querySelector(`.card[data-id="${CSS.escape(p.id)}"] .photo`); if(!card) return;
+    const tag=card.querySelector(".tag"), pct=card.querySelector(".pct");
+    card.querySelectorAll("img,.ph,.credit").forEach(e=>e.remove());
+    card.insertAdjacentHTML("afterbegin",photoHTML(p)); });
+  save();
 }
 
 /* ---------- distance ----------
@@ -684,6 +810,9 @@ async function loadSummaries(ids){
   }
   document.querySelectorAll("[data-rsum]").forEach(el=>el.textContent=sumText(el.dataset.rsum));
   document.querySelectorAll("[data-rating]").forEach(el=>el.innerHTML=ratingHTML(el.dataset.rating));
+  // Visitor photos for cards on screen whose website has no photo.
+  const withPhoto=need.filter(id=>rsum[id]&&rsum[id].photo).map(id=>findPlace(id)).filter(p=>p&&!(p.image&&!isLogo(p.image)));
+  if(withPhoto.length) refreshPhotos(withPhoto);
   // New ratings change the order: redraw the deck (not mid-swipe).
   if(gotNew&&store.sort!=="match"&&view==="discover"&&!busy&&!document.querySelector(".card.drag")) renderDeck();
 }
@@ -708,7 +837,7 @@ async function openReviews(id){
     if(!r.ok) throw new Error(d.message);
     if(d.count){ rsum[id]={avg:d.avg,count:d.count}; $("r-sum").textContent=`${d.avg.toFixed(1)} out of 5 · ${d.count} review${d.count===1?"":"s"}`; }
     $("r-list").innerHTML=d.reviews.length
-      ?d.reviews.map(v=>`<div class="rv"><div class="rv-hd"><b>${esc(v.name)}</b><span class="rv-stars" aria-label="${v.rating} out of 5">${stars(v.rating)}</span></div><p>${esc(v.text)}</p><span class="hint">${new Date(v.at).toLocaleDateString()}</span></div>`).join("")
+      ?d.reviews.map(v=>`<div class="rv"><div class="rv-hd"><b>${esc(v.name)}</b><span class="rv-stars" aria-label="${v.rating} out of 5">${stars(v.rating)}</span></div><p>${esc(v.text)}</p>${v.photo?`<img class="rv-photo" src="${esc(reviewPhotoURL(v.photo))}" alt="Photo from ${esc(v.name)}'s visit" loading="lazy">`:""}<span class="hint">${new Date(v.at).toLocaleDateString()}</span></div>`).join("")
       :`<p class="hint">No reviews yet. Be the first to share what it's like.</p>`;
   }catch(e){ $("r-list").innerHTML=`<p class="hint">${esc(e.message||"Reviews are unavailable right now.")}</p>`; }
 }
@@ -720,23 +849,50 @@ function renderReviewForm(){
   box.innerHTML=`<form id="r-form" novalidate>
     <div class="rate" role="group" aria-label="Your rating">${[1,2,3,4,5].map(n=>`<button type="button" class="rate-b" data-rate="${n}" aria-label="${n} star${n>1?"s":""}" aria-pressed="false">★</button>`).join("")}</div>
     <label>Your review<textarea id="r-text" rows="3" maxlength="600" placeholder="What was it like? Who would love it?"></textarea></label>
+    <label class="r-photo">Add a photo (optional)<input id="r-photo" type="file" accept="image/*"></label>
+    <img id="r-photo-prev" class="r-photo-prev" alt="Your photo" hidden>
     <p class="err" id="r-err" role="alert"></p>
     <button class="btn" type="submit">Post review as ${esc(a.name)}</button>
   </form>`;
   box.querySelectorAll(".rate-b").forEach(b=>b.onclick=()=>{rPick=+b.dataset.rate;box.querySelectorAll(".rate-b").forEach(o=>o.setAttribute("aria-pressed",+o.dataset.rate<=rPick));});
+  let rPhoto="";
+  $("r-photo").onchange=async()=>{
+    const f=$("r-photo").files[0]; rPhoto=""; $("r-photo-prev").hidden=true; $("r-err").textContent="";
+    if(!f) return;
+    try{ rPhoto=await shrinkPhoto(f); $("r-photo-prev").src=rPhoto; $("r-photo-prev").hidden=false; }
+    catch(err){ $("r-err").textContent="That photo couldn't be used. Try a different one."; $("r-photo").value=""; }
+  };
   $("r-form").onsubmit=async e=>{
     e.preventDefault();
     const text=$("r-text").value.trim();
     if(!rPick){$("r-err").textContent="Pick 1 to 5 stars.";return;}
     if(text.length<3){$("r-err").textContent="Write a few words about your visit.";return;}
     try{
-      const r=await fetch("/api/reviews",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({place:rPlace.id,name:a.name,rating:rPick,text})});
+      const r=await fetch("/api/reviews",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({place:rPlace.id,name:a.name,rating:rPick,text,...(rPhoto?{photo:rPhoto}:{})})});
       const d=await r.json().catch(()=>({}));
       if(!r.ok) throw new Error(d.message||"Couldn't post your review. Try again.");
-      toast("Review posted"); delete rsum[rPlace.id]; openReviews(rPlace.id); loadSummaries([rPlace.id]);
+      toast("Review posted"); delete rsum[rPlace.id]; const pid=rPlace.id; openReviews(pid); loadSummaries([pid]).then(()=>refreshPhotos([findPlace(pid)].filter(Boolean)));
     }catch(err){$("r-err").textContent=err.message;}
   };
 }
+/* Shrink a photo in the browser (longest side 1200px, JPEG) before uploading it. */
+function shrinkPhoto(file){
+  return new Promise((resolve,reject)=>{
+    if(!/^image\//.test(file.type)||file.size>25*1024*1024) return reject(new Error("bad"));
+    const url=URL.createObjectURL(file), img=new Image();
+    img.onload=()=>{
+      const s=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight));
+      const c=document.createElement("canvas"); c.width=Math.round(img.naturalWidth*s); c.height=Math.round(img.naturalHeight*s);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url);
+      let q=.85, out=c.toDataURL("image/jpeg",q);
+      while(out.length>1.9e6&&q>.4){ q-=.15; out=c.toDataURL("image/jpeg",q); }
+      resolve(out);
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("bad"));};
+    img.src=url;
+  });
+}
+const reviewPhotoURL=f=>"/api/reviews?photo="+encodeURIComponent(f);
 
 /* Where is the visitor? Exact location if allowed (asking only when ask=true),
    otherwise the approximate city from their internet connection. */
@@ -794,6 +950,8 @@ function chooseLocation(i){
 }
 document.addEventListener("submit",e=>{
   if(e.target&&e.target.id==="loc-form"){ e.preventDefault(); const q=$("loc-q").value.trim(); if(q.length>=2) searchLocation(q); }
+  if(e.target&&e.target.id==="quick-form"){ e.preventDefault(); const q=$("quick-q").value.trim(); if(q.length<2) return;
+    pickerOpen=true; renderNear(); $("loc-q").value=q; searchLocation(q); }
 });
 
 /* Runs when the app opens and whenever the visitor comes back to it.
@@ -879,23 +1037,27 @@ function cardHTML(x,cls){
   const kind=x.cuisine&&x.cuisine.length?cuisineLabel(x.cuisine[0]):x.type;
   const showDesc=!fi.reasons.length&&!me().answers;
   const whyLine=fi.reasons.length?`<b>Fits your taste:</b> ${esc(fi.reasons.join(", "))}.`:showDesc?esc(descOf(x)||x.line||""):why(me(),x.tags);
-  return `<article class="card ${cls}" aria-label="${esc(x.name)}">
+  return `<article class="card ${cls}" data-id="${esc(x.id)}" aria-label="${esc(x.name)}">
     <div class="photo" data-type="${esc(x.type)}">${photoHTML(x)}
       <span class="tag">${esc(kind)} · <span data-dist="${x.id}">${distText(x)||esc(x.area)}</span></span><span class="pct">${x.m}% match</span><span class="stamp">Save</span></div>
     <div class="info">
       <h3>${esc(x.name)}</h3>
       <p class="rating" data-rating="${x.id}">${ratingHTML(x.id)}</p>
-      ${x.id.startsWith("nb-")?`<p class="where">${esc(x.line)}</p>`:""}
-      <p class="why">${whyLine}</p>
       ${fi.warn?`<p class="allergy">${esc(fi.warn)}</p>`:""}
-      ${x.addr?`<p class="addr">${esc(x.addr)}</p>`:""}
       <div class="links-row">
         <a class="maps" href="${mapsURL(x)}" target="_blank" rel="noopener">${pin}${x.trail?"Directions":"Open in Maps"}</a>
         ${x.trail?`<a class="maps" href="${esc(x.trailUrl)}" target="_blank" rel="noopener">${globe}Trail map</a>`:""}
         ${x.website?`<a class="maps" href="${esc(x.website)}" target="_blank" rel="noopener">${globe}Website</a>`:(x.trail?"":`<a class="maps" href="${yelpReviews(x)}" target="_blank" rel="noopener">${globe}Yelp</a>`)}
         <button class="maps rev" type="button" data-reviews="${x.id}">${star}<span data-rsum="${x.id}">${sumText(x.id)}</span></button>
       </div>
-      <div class="desc">${showDesc?"":`<p>${esc(descOf(x)||"Tap Learn more for the address, hours and links.")}</p>`}<button class="more" type="button" data-more="${x.id}">Learn more</button></div>
+      <details class="c-about"><summary>About this place</summary>
+        <div class="c-about-body">
+          ${x.id.startsWith("nb-")&&x.line?`<p class="where">${esc(x.line)}</p>`:""}
+          ${whyLine?`<p class="why">${whyLine}</p>`:""}
+          ${!showDesc&&descOf(x)?`<p class="d">${esc(descOf(x))}</p>`:""}
+          ${x.addr?`<p class="addr">${esc(x.addr)}</p>`:""}
+          <button class="more" type="button" data-more="${x.id}">Hours, phone and more</button>
+        </div></details>
     </div></article>`;
 }
 /* OpenStreetMap map tile around a trail, used as its picture. */
@@ -943,9 +1105,19 @@ function stockKey(x){
 const isLogo=u=>/logo|icon|favicon|brand|sprite|badge|header-?img|placeholder/i.test(u||"");
 function photoHTML(x){
   if(!x.id.startsWith("nb-")) return `<img src="img/${x.id}.jpg" alt="${x.rep?"Representative photo for ":""}${esc(x.name)}" draggable="false" loading="eager">`;
-  const own=x.image&&!isLogo(x.image)?x.image:"";
-  const k=stockKey(x), stock=k?`img/stock/${k}.jpg`:"";
-  if(own) return `<img src="${esc(own)}" alt="${esc(x.name)}" data-type="${esc(x.type)}" data-fallback="${stock}" draggable="false" referrerpolicy="no-referrer" onerror="imgFail(this)">`;
+  // Each photo belongs to one place only: a photo already shown for another place is never reused.
+  // Order: the place's own website photo, then the newest photo from a visitor's review,
+  // then a photo people took at that spot (Wikimedia Commons), then a representative photo.
+  const m=usedImgs(); Object.keys(m).forEach(k=>{ if(k.startsWith("stock/")&&m[k]===x.id) delete m[k]; }); // re-claimed below if still needed
+  const own=x.image&&!isLogo(x.image)&&claimImg(x.image,x.id)?x.image:"";
+  if(own) return `<img src="${esc(own)}" alt="${esc(x.name)}" data-type="${esc(x.type)}" draggable="false" referrerpolicy="no-referrer" onerror="imgFail(this)">`;
+  const gimg=x.gimage&&claimImg(x.gimage,x.id)?x.gimage:"";
+  if(gimg) return `<img src="${esc(gimg)}" alt="${esc(x.name)}" data-type="${esc(x.type)}" draggable="false" referrerpolicy="no-referrer" onerror="imgFail(this)"><span class="credit">Google Maps${x.gby?" · "+esc(x.gby):""}</span>`;
+  const rp=rsum[x.id]&&rsum[x.id].photo;
+  if(rp) return `<img src="${esc(reviewPhotoURL(rp))}" alt="Visitor photo of ${esc(x.name)}" data-type="${esc(x.type)}" draggable="false" onerror="imgFail(this)"><span class="credit">Visitor photo</span>`;
+  const cimg=x.cimage&&claimImg(x.cimage,x.id)?x.cimage:"";
+  if(cimg) return `<img src="${esc(cimg)}" alt="${esc(x.name)}" data-type="${esc(x.type)}" draggable="false" referrerpolicy="no-referrer" onerror="imgFail(this)"><span class="credit">Photo: ${esc(x.imgCredit&&x.imgCredit.by||"Wikimedia Commons")}${x.imgCredit&&x.imgCredit.lic?", "+esc(x.imgCredit.lic):""}</span>`;
+  const k0=stockKey(x), k=k0&&claimImg("stock/"+k0,x.id)?k0:null, stock=k?`img/stock/${k}.jpg`:"";
   if(stock) return `<img src="${stock}" alt="Representative photo for ${esc(x.name)}" data-type="${esc(x.type)}" draggable="false" onerror="imgFail(this)"><span class="credit">Representative photo</span>`;
   return `<div class="ph" aria-hidden="true"><span>${esc(x.type)}</span></div>`;
 }
@@ -998,6 +1170,7 @@ function renderDeck(){
   el.innerHTML=cur.slice(0,3).map((x,i)=>cardHTML(x,["top","b1","b2"][i])).reverse().join("");
   bindDrag(el.querySelector(".card.top"));
   loadSummaries(cur.map(x=>x.id));
+  addPhotos(cur.slice(0,12)).then(()=>save()); // photos for the next cards up
   // Keep a healthy queue of unseen places; the loader widens the area on its own.
   if(cur.length<QUEUE_TARGET&&!crawling) setTimeout(crawl,0);
 }
@@ -1030,7 +1203,7 @@ let backTop=null; // the card just brought back goes on top of the deck
 function bindDrag(c){
   if(!c) return;
   let sx=0,dx=0,on=false; const st=c.querySelector(".stamp");
-  c.addEventListener("pointerdown",e=>{if(e.button!==0||e.target.closest("a,button"))return;on=true;sx=e.clientX;dx=0;c.setPointerCapture(e.pointerId);c.classList.add("drag");});
+  c.addEventListener("pointerdown",e=>{if(e.button!==0||e.target.closest("a,button,summary,.c-about-body"))return;on=true;sx=e.clientX;dx=0;c.setPointerCapture(e.pointerId);c.classList.add("drag");});
   c.addEventListener("pointermove",e=>{if(!on)return;dx=e.clientX-sx;c.style.transform=`translateX(${dx}px) rotate(${dx/20}deg)`;st.textContent=dx>0?"Save":"Skip";st.style.opacity=Math.min(1,Math.abs(dx)/110);});
   const end=()=>{if(!on)return;on=false;c.classList.remove("drag");if(Math.abs(dx)>100)commit(dx>0?"save":"skip");else{c.style.transform="";st.style.opacity=0;}};
   c.addEventListener("pointerup",end); c.addEventListener("pointercancel",end);

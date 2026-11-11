@@ -104,6 +104,8 @@
       website: x.website || x["contact:website"] || x.url,
     }, label);
     if (goodImage(x.image)) p.image = x.image;
+    if (x.wikidata) p.wikidata = String(x.wikidata).split(";")[0].trim();
+    if (x.wikimedia_commons) p.commons = String(x.wikimedia_commons).split(";")[0].trim();
     // Details for the "Learn more" panel, when the map lists them.
     if (x.opening_hours) p.hours = String(x.opening_hours).slice(0, 200);
     const phone = x.phone || x["contact:phone"];
@@ -260,6 +262,8 @@
         if (addr) p.addr = addr;
         if (!p.website) p.website = cleanUrl(x.website || x["contact:website"] || x.url);
         if (!p.image && goodImage(x.image)) p.image = x.image;
+        if (!p.wikidata && x.wikidata) p.wikidata = String(x.wikidata).split(";")[0].trim();
+        if (!p.commons && x.wikimedia_commons) p.commons = String(x.wikimedia_commons).split(";")[0].trim();
       }
     } catch { /* keep what we have */ }
   }
