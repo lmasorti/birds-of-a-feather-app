@@ -232,6 +232,11 @@ textarea{font:inherit;font-size:15px;padding:11px 13px;border:1px solid var(--li
 .maps{display:inline-flex;align-items:center;gap:6px;margin-top:4px;font-size:14px;font-weight:600;color:var(--accent);text-decoration:none;width:fit-content}
 .maps:hover{text-decoration:underline}
 .maps svg{width:15px;height:15px}
+.maps.report{background:none;border:0;padding:0;font:inherit;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
+.p-reasons{border:0;padding:0;margin:0 0 10px;display:grid;gap:8px}
+.p-reasons legend{font-weight:600;margin-bottom:6px}
+.p-reasons label{display:flex;align-items:center;gap:10px;font-size:15px;cursor:pointer}
+.p-reasons input{width:18px;height:18px;accent-color:var(--accent)}
 .acts{display:flex;align-items:center;justify-content:center;gap:28px}
 .act{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--surface);box-shadow:0 10px 24px -16px rgba(60,35,20,.5);transition:transform .15s ease}
 .act:hover{transform:scale(1.06)}
@@ -427,6 +432,26 @@ footer ul{text-align:left;padding-left:18px;margin:10px 0 0;display:grid;gap:3px
   </div>
 </dialog>
 
+<dialog id="pdlg" aria-labelledby="p-title">
+  <div class="dlg">
+    <div class="dlg-hd"><h2 id="p-title">Report a problem</h2><button class="x" id="p-x" type="button" aria-label="Close">×</button></div>
+    <p class="hint" id="p-name"></p>
+    <form id="p-form" novalidate>
+      <fieldset class="p-reasons"><legend>What's wrong?</legend>
+        <label><input type="radio" name="p-reason" value="closed"> It's permanently closed</label>
+        <label><input type="radio" name="p-reason" value="location"> Wrong address or location</label>
+        <label><input type="radio" name="p-reason" value="photo"> The photo isn't of this place</label>
+        <label><input type="radio" name="p-reason" value="unwanted"> Not the kind of place this app should show</label>
+        <label><input type="radio" name="p-reason" value="duplicate"> It's listed twice</label>
+        <label><input type="radio" name="p-reason" value="other"> Something else</label>
+      </fieldset>
+      <label>Anything else we should know? (optional)<textarea id="p-note" rows="3" maxlength="500" placeholder="For example: it moved to Main Street, or it's a private office"></textarea></label>
+      <p class="err" id="p-err" role="alert"></p>
+      <button class="btn" type="submit">Send report</button>
+    </form>
+  </div>
+</dialog>
+
 <script src="nearby.js" defer></script>
 <script>
 const DIMS=[
@@ -512,7 +537,9 @@ const pool=()=>{
   return L.filter(modeOK).concat(nb.filter(x=>!names.has(x.name.toLowerCase())));
 };
 const findPlace=id=>L.find(l=>l.id===id)||store.catalog[id];
-const deck=()=>{
+// Cards to show: only places with a photo. deckAll() is every unseen place, in the same order.
+const deck=()=>deckAll().filter(x=>photoState(x)==="yes");
+const deckAll=()=>{
   const p=me();
   const list=pool().filter(x=>!p.swiped[x.id]).map(x=>{
     const fi=foodInfo(x);
@@ -578,15 +605,54 @@ async function addPhotos(places){
   const todo=places.filter(p=>p&&p.website&&!p.siteTried&&(!p.image||!p.desc)).slice(0,20);
   const sites=[...new Set(todo.map(p=>p.website))];
   if(sites.length) try{
-    const r=await fetch("/api/preview?v=2&urls="+encodeURIComponent(sites.join("|")),{signal:AbortSignal.timeout(9000)});
+    const r=await fetch("/api/preview?v=3&urls="+encodeURIComponent(sites.join("|")),{signal:AbortSignal.timeout(12000)});
     if(r.ok){
-      const {images,descs}=await r.json();
-      todo.forEach(p=>{ p.siteTried=true; if(!p.image&&images[p.website]&&!isLogo(images[p.website])&&claimImg(images[p.website],p.id)) p.image=images[p.website]; if(!p.desc&&descs&&descs[p.website]) p.desc=descs[p.website]; });
+      const {images,alts,descs}=await r.json();
+      todo.forEach(p=>{ p.siteTried=true;
+        // The best website photo nobody else is using; the rest are backups if it turns out small.
+        const cands=[images[p.website],...((alts&&alts[p.website])||[])].filter(u=>u&&!isLogo(u));
+        if(!p.image){ const i=cands.findIndex(u=>freeFor(u,p.id)); if(i>=0){ p.image=cands[i]; claimImg(p.image,p.id); p.imgAlts=cands.slice(i+1).filter(u=>freeFor(u,p.id)); } }
+        if(!p.desc&&descs&&descs[p.website]) p.desc=descs[p.website]; });
       if(view==="discover") refreshPhotos(todo.filter(p=>p.image));
     }
   }catch(e){}
   await addGooglePhotos(places.filter(p=>p&&(!p.website||p.siteTried)));
   await addCommonsPhotos(places.filter(p=>p&&(!p.website||p.siteTried)));
+  // Every photo source has now been tried for these places.
+  places.forEach(p=>{ if(p&&(!p.website||p.siteTried)) p.photoDone=true; });
+}
+/* Only places with a real photo are shown.
+   "yes": has a photo of its own; "no": every source tried, nothing found; "pending": still looking. */
+const freeFor=(u,id)=>{ const o=usedImgs()[imgKey(u)]; return !o||o===id; };
+function photoState(x){
+  if(!x.id.startsWith("nb-")) return x.rep?"no":"yes";
+  if(x.image&&!isLogo(x.image)&&freeFor(x.image,x.id)) return "yes";
+  if(x.gimage&&freeFor(x.gimage,x.id)) return "yes";
+  if(rsum[x.id]&&rsum[x.id].photo) return "yes";
+  if(x.cimage&&freeFor(x.cimage,x.id)) return "yes";
+  if(x.trail&&stockKey(x)&&freeFor("stock/"+stockKey(x),x.id)) return "yes";
+  if(!x.photoDone||(!reviewsOff&&!(x.id in rsum))) return "pending";
+  return "no";
+}
+/* Look up photos for the places next in line (in deck order), a batch at a time. */
+let pumping=false;
+async function pumpPhotos(){
+  if(pumping) return; pumping=true;
+  try{
+    for(let round=0;round<6;round++){
+      const waiting=deckAll().filter(x=>photoState(x)==="pending").slice(0,16);
+      if(!waiting.length) break;
+      await loadSummaries(waiting.map(x=>x.id));
+      const before=waiting.map(x=>x.id);
+      await addPhotos(waiting);
+      // A place whose website was never reached still counts as tried, so it can't block the line.
+      before.forEach(id=>{ const p=store.nearby&&store.nearby.places.find(q=>q.id===id); if(p&&!p.photoDone){ p.siteTried=true; p.photoDone=true; } });
+      save();
+      if(view==="discover"&&!busy&&!document.querySelector(".card.drag")&&$("deck").querySelectorAll(".card").length<3) renderDeck();
+      if(deck().length>=12) break;
+    }
+  }finally{ pumping=false; }
+  if(view==="discover"&&!busy&&$("deck").querySelectorAll(".card").length<3) renderDeck();
 }
 /* Google Maps photos (visitor photos on the place's Google listing), when the site has a Google key.
    Trails keep their trail photos. */
@@ -982,7 +1048,8 @@ async function crawl(){
   if(!n||!Number.isFinite(n.lat)||!store.mode||typeof window.createCrawler!=="function") return;
   crawling=true; renderNear();
   try{
-    while(store.nearby===n&&!n.maxed&&deck().length<QUEUE_TARGET){
+    // Count places still being checked for a photo too, so the area doesn't widen before they're checked.
+    while(store.nearby===n&&!n.maxed&&deckAll().filter(x=>photoState(x)!=="no").length<QUEUE_TARGET){
       const radius=n.radius||STEPS[0];
       const key=`${n.lat},${n.lon},${radius},${store.mode},${picked().join("|")}`;
       const exclude=()=>[...pool().map(p=>p.name),...n.places.map(p=>p.id)];
@@ -1013,7 +1080,7 @@ function addBatch(n,batch){
   n.places=n.places.concat(batch); n.on=true;
   if(!n.label) n.label=window.labelFromPlaces(n.places)||"";
   save();
-  addPhotos(batch).then(()=>save());
+  setTimeout(pumpPhotos,0); // photos are looked up in deck order; a place shows once it has one
   // Only redraw the deck if it isn't showing a full stack (so a card never jumps mid-swipe).
   if(view==="discover"&&$("deck").querySelectorAll(".card").length<3) renderDeck(); else renderNear();
 }
@@ -1021,6 +1088,35 @@ function addBatch(n,batch){
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const globe=`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5s1.2-6.1 3.8-8.5z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`;
+const flag=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4m0 0h10l-2 4 2 4H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
+/* ---------- reports: visitors tell us when a place shouldn't be here ---------- */
+let pPlace=null;
+function openReport(id){
+  const x=findPlace(id)||cur.find(p=>p.id===id); if(!x) return;
+  pPlace=x;
+  $("p-name").textContent=x.name+(x.addr?" · "+x.addr:"");
+  $("p-form").reset(); $("p-err").textContent="";
+  try{$("pdlg").showModal();}catch(e){$("pdlg").setAttribute("open","");}
+}
+$("p-form").onsubmit=async e=>{
+  e.preventDefault();
+  const r=document.querySelector('input[name="p-reason"]:checked'), note=$("p-note").value.trim();
+  if(!r){ $("p-err").textContent="Pick what's wrong."; return; }
+  if(r.value==="other"&&note.length<3){ $("p-err").textContent="Tell us a little about what's wrong."; return; }
+  const btn=$("p-form").querySelector("button[type=submit]"); btn.disabled=true;
+  try{
+    const res=await fetch("/api/report",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({place:pPlace.id,name:pPlace.name,addr:pPlace.addr||"",reason:r.value,note})});
+    const d=await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(d.message||"Couldn't send your report. Try again.");
+    $("pdlg").close();
+    // Take it out of this visitor's deck right away.
+    const p=me(); if(!p.swiped[pPlace.id]){ p.swiped[pPlace.id]="report"; save(); }
+    toast("Thanks. We'll take a look.");
+    if(view==="discover") renderDeck();
+    if($("idlg").open) $("idlg").close();
+  }catch(err){ $("p-err").textContent=err.message; }
+  finally{ btn.disabled=false; }
+};
 const star=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z" fill="currentColor"/></svg>`;
 const pin=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.8" r="2.3" fill="currentColor"/></svg>`;
 
@@ -1051,6 +1147,7 @@ function cardHTML(x,cls){
         ${x.trail?`<a class="maps" href="${esc(x.trailUrl)}" target="_blank" rel="noopener">${globe}Trail map</a>`:""}
         ${x.website?`<a class="maps" href="${esc(x.website)}" target="_blank" rel="noopener">${globe}Website</a>`:(x.trail?"":`<a class="maps" href="${yelpReviews(x)}" target="_blank" rel="noopener">${globe}Yelp</a>`)}
         <button class="maps rev" type="button" data-reviews="${x.id}">${star}<span data-rsum="${x.id}">${sumText(x.id)}</span></button>
+        <button class="maps report" type="button" data-report="${x.id}" aria-label="Report a problem with ${esc(x.name)}">${flag}Report</button>
       </div>
       <details class="c-about"><summary>About this place</summary>
         <div class="c-about-body">
@@ -1112,7 +1209,7 @@ function photoHTML(x){
   // then a photo people took at that spot (Wikimedia Commons), then a representative photo.
   const m=usedImgs(); Object.keys(m).forEach(k=>{ if(k.startsWith("stock/")&&m[k]===x.id) delete m[k]; }); // re-claimed below if still needed
   const own=x.image&&!isLogo(x.image)&&claimImg(x.image,x.id)?x.image:"";
-  if(own) return `<img src="${esc(own)}" alt="${esc(x.name)}" data-type="${esc(x.type)}" draggable="false" referrerpolicy="no-referrer" onerror="imgFail(this)">`;
+  if(own) return `<img src="${esc(own)}" alt="${esc(x.name)}" data-type="${esc(x.type)}" data-pid="${esc(x.id)}" draggable="false" referrerpolicy="no-referrer" onload="imgCheck(this)" onerror="imgBad(this)">`;
   const gimg=x.gimage&&claimImg(x.gimage,x.id)?x.gimage:"";
   if(gimg) return `<img src="${esc(gimg)}" alt="${esc(x.name)}" data-type="${esc(x.type)}" draggable="false" referrerpolicy="no-referrer" onerror="imgFail(this)"><span class="credit">Google Maps${x.gby?" · "+esc(x.gby):""}</span>`;
   const rp=rsum[x.id]&&rsum[x.id].photo;
@@ -1140,6 +1237,21 @@ window.imgLoad=function(img){
   }else img.classList.remove("pending");
 };
 function warmShots(places){ places.forEach(p=>{ if(p.website&&!p.image){ const i=new Image(); i.referrerPolicy="no-referrer"; i.src=shotURL(p.website); } }); }
+/* A website photo that loads tiny (a logo or icon) or fails is swapped for the site's next photo.
+   With none left, the place has no photo, so its card is taken out of the deck. */
+window.imgCheck=function(img){ if(img.naturalWidth<360||img.naturalHeight<200) imgBad(img); };
+window.imgBad=function(img){
+  const id=img.dataset.pid, p=id&&store.nearby&&store.nearby.places.find(q=>q.id===id);
+  if(!p){ imgFail(img); return; }
+  const m=usedImgs(); if(p.image&&m[imgKey(p.image)]===p.id) delete m[imgKey(p.image)];
+  (p.badImgs=p.badImgs||[]).push(p.image);
+  const next=(p.imgAlts||[]).find(u=>freeFor(u,p.id)&&!p.badImgs.includes(u));
+  p.imgAlts=(p.imgAlts||[]).filter(u=>u!==next);
+  if(next){ p.image=next; claimImg(next,p.id); img.src=next; save(); return; }
+  p.image=""; save();
+  if(photoState(p)==="no"&&view==="discover"&&!busy&&!document.querySelector(".card.drag")) renderDeck();
+  else imgFail(img);
+};
 window.imgFail=function(img){
   if(img.dataset.fallback){ const f=img.dataset.fallback; img.dataset.fallback=""; img.src=f; return; }
   const d=document.createElement("div"); d.className="ph"; d.setAttribute("aria-hidden","true");
@@ -1153,14 +1265,19 @@ function renderDeck(){
   const el=$("deck");
   $("btn-skip").disabled=$("btn-save").disabled=!cur.length;
   $("btn-back").disabled=!(me().hist&&me().hist.length);
+  const n0=store.nearby;
+  if(n0&&Number.isFinite(n0.lat)&&store.mode) setTimeout(pumpPhotos,0);
   if(!cur.length){
     const n=store.nearby;
+    const checking=deckAll().some(x=>photoState(x)==="pending");
     if(!store.mode){
       el.innerHTML=`<div class="empty"><h3>What are you looking for?</h3><p>Pick one to start. You can switch any time.</p><div class="mode-pick">${MODES.map(([k,l])=>`<button class="btn${k==="both"?" ghost":""}" type="button" data-mode="${k}">${l}</button>`).join("")}</div></div>`;
     }else if(finding){
       el.innerHTML=`<div class="empty"><h3>Finding your location</h3><p>One moment.</p></div>`;
     }else if(!n||!Number.isFinite(n.lat)){
       el.innerHTML=`<div class="empty"><h3>Where should we look?</h3><p>Use your current location or pick any city, town or address.</p><div class="row-btns" style="justify-content:center"><button class="btn" id="near-go" type="button">Use my current location</button><button class="btn ghost" id="loc-change" type="button">Pick a location</button></div></div>`;
+    }else if(checking){
+      el.innerHTML=`<div class="empty"><h3>Finding photos</h3><p>Only places with a real photo are shown. One moment.</p></div>`;
     }else if(!n.maxed){
       const r=n.radius||STEPS[0];
       el.innerHTML=`<div class="empty"><h3>${r>STEPS[0]?"Looking farther out":"Finding places"}</h3><p>Searching restaurants, bars, cafés and things to do up to ${r} miles from ${esc(n.label||"you")}…</p></div>`;
@@ -1173,7 +1290,6 @@ function renderDeck(){
   el.innerHTML=cur.slice(0,3).map((x,i)=>cardHTML(x,["top","b1","b2"][i])).reverse().join("");
   bindDrag(el.querySelector(".card.top"));
   loadSummaries(cur.map(x=>x.id));
-  addPhotos(cur.slice(0,12)).then(()=>save()); // photos for the next cards up
   // Keep a healthy queue of unseen places; the loader widens the area on its own.
   if(cur.length<QUEUE_TARGET&&!crawling) setTimeout(crawl,0);
 }
@@ -1496,6 +1612,8 @@ function demo(){
 $("demo").onclick=demo;
 
 document.addEventListener("click",e=>{
+  const rp=e.target.closest("[data-report],#p-x");
+  if(rp){ if(rp.id==="p-x") return $("pdlg").close(); return openReport(rp.dataset.report); }
   const t=e.target.closest("[data-sort],[data-more],#i-x,[data-filt],[data-mode],[data-go],[data-open],[data-unsave],[data-reviews],[data-loc],#logout,#restart,#near-go,#near-sc,#r-x,#loc-change,#loc-cancel,#loc-here"); if(!t) return;
   if(t.dataset.sort){ store.sort=t.dataset.sort; backTop=null; save(); renderDeck(); return; }
   if(t.dataset.more) return openDetails(t.dataset.more);
