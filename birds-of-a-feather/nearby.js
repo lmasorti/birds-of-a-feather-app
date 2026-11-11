@@ -91,18 +91,61 @@
     };
   }
 
-  // Custom searches ("rooftop bar", "climbing gym"): accept any named place people visit, and
-  // describe it by its map category. Streets, towns, offices and the like are left out.
-  const VISIT = /^(amenity|leisure|tourism|shop|craft|club|sport|historic|natural|attraction|building|man_made|aeroway|railway|boundary|landuse|waterway)$/;
-  const SKIP_TYPES = /^(parking|parking_space|bench|waste_basket|toilets|atm|bank|post_box|telephone|vending_machine|fuel|charging_station|bicycle_parking|recycling|drinking_water|shelter|grave_yard|clinic|doctors|dentist|pharmacy|hospital|school|kindergarten|college|university|townhall|police|fire_station|courthouse|prison|place_of_worship|social_facility|car_wash|car_repair|car|car_parts|tyres|storage_rental|residential|commercial|industrial|retail|construction|house|apartments|yes|administrative|office|stream|ditch|drain|tree|rock|coastline|water|wetland|scrub|grassland|heath|ridge|valley|peak|cliff|stone)$/;
+  // Custom searches are looser than the regular lists: any named business or service counts
+  // (dentists, DMVs, smoke shops...), described by its map category. Only street furniture, land
+  // and water features, and plain buildings are left out.
+  const VISIT = /^(amenity|leisure|tourism|shop|craft|club|sport|historic|office|healthcare|emergency)$/;
+  const JUNK_TYPES = /^(parking_space|parking_entrance|bench|waste_basket|waste_disposal|toilets|post_box|telephone|vending_machine|charging_station|bicycle_parking|motorcycle_parking|recycling|drinking_water|shelter|grave_yard|grit_bin|hunting_stand|picnic_table|clock|bbq|fountain|water_point|letter_box|loading_dock|yes|vacant|house|apartments|residential|commercial|industrial|retail|construction)$/;
   function groupForRow(row) {
-    const tag = `${row.category}:${row.type}`;
+    const tag = row.category + ":" + row.type;
     const g = GROUPS.find((x) => x[7].includes(tag));
     if (g && g[0] !== "Trail") return g;
-    if (!VISIT.test(row.category) || SKIP_TYPES.test(row.type) || /^(boundary|landuse|waterway|aeroway|railway|building|man_made)$/.test(row.category)) return null;
+    const e = ERRANDS.find((x) => x.g[7].includes(tag) && (!x.nameRe || x.nameRe.test(row.name || "")) && !x.only);
+    if (e) return e.g;
+    if (!VISIT.test(row.category) || JUNK_TYPES.test(row.type)) return null;
     const label = String(row.type).replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()).slice(0, 30);
-    return [label, 50, 55, 40, 30, 30, [], [tag]];
+    return [label, 50, 50, 40, 30, 40, [], [tag]];
   }
+  // Everyday places Custom understands: words -> map categories, search words, and (for places
+  // with no single category, like the DMV) the names they go by.
+  const errand = (label, words, tags, searches, nameRe) => ({ re: words, g: [label, 40, 30, 30, 10, 60, searches, tags], nameRe });
+  const ERRANDS = [
+    errand("Smoke shop", /\b(smoke ?shops?|vape|vapes|vaping|tobacco|cigars?|cigarettes?|hookah|head ?shops?)\b/, ["shop:tobacco", "shop:e-cigarette", "amenity:hookah_lounge"], ["smoke shop", "tobacco", "vape shop"]),
+    errand("DMV", /\b(dmv|bmv|mvd|rmv|penndot|motor vehicles?|drivers? licen[cs]es?|licen[cs]e (center|centre|plates?|office)|tag office|title office|vehicle registration)\b/,
+      ["office:government", "amenity:townhall", "office:administrative", "government:transportation"],
+      ["driver license center", "department of motor vehicles", "motor vehicle", "DMV", "license plate"],
+      /motor vehicle|\bdmv\b|\bbmv\b|\bmvd\b|driver|licen[cs]e|penndot|tag (office|agency)|title|registration|secretary of state/i),
+    errand("Dentist", /\b(dentists?|dental|orthodontists?|teeth)\b/, ["amenity:dentist", "healthcare:dentist"], ["dentist", "dental"]),
+    errand("Doctor", /\b(doctors?|physicians?|clinics?|urgent care|walk[- ]in|medical|primary care|pediatricians?)\b/, ["amenity:doctors", "amenity:clinic", "healthcare:doctor", "healthcare:clinic"], ["urgent care", "clinic", "doctor"]),
+    errand("Hospital", /\b(hospitals?|emergency room)\b/, ["amenity:hospital", "healthcare:hospital"], ["hospital"]),
+    errand("Pharmacy", /\b(pharmac(y|ies)|drug ?stores?|chemists?|cvs|walgreens|rite aid)\b/, ["amenity:pharmacy", "shop:chemist", "healthcare:pharmacy"], ["pharmacy"]),
+    errand("Vet", /\b(vets?|veterinar(y|ians?)|animal hospital|pet clinic)\b/, ["amenity:veterinary"], ["veterinary", "animal hospital"]),
+    errand("Pet store", /\b(pet (stores?|shops?|supplies)|pet food|groomers?|grooming)\b/, ["shop:pet", "shop:pet_grooming"], ["pet store", "pet grooming"]),
+    errand("Hair salon", /\b(hair ?(salons?|cuts?|dressers?|stylists?)|salons?|haircut)\b/, ["shop:hairdresser"], ["hair salon", "hairdresser"]),
+    errand("Barber", /\b(barbers?|barber ?shops?)\b/, ["shop:hairdresser"], ["barber"], /barber/i),
+    errand("Nail salon", /\b(nails?|nail salons?|manicures?|pedicures?)\b/, ["shop:beauty", "shop:cosmetics"], ["nail salon", "nails"]),
+    errand("Spa", /\b(spas?|massages?|day spa|facials?|waxing)\b/, ["shop:massage", "leisure:spa", "amenity:spa"], ["spa", "massage"]),
+    errand("Tattoo", /\b(tattoos?|piercings?)\b/, ["shop:tattoo"], ["tattoo"]),
+    errand("Gas station", /\b(gas|gas stations?|fuel|petrol|diesel)\b/, ["amenity:fuel"], ["gas station"]),
+    errand("Car wash", /\b(car ?wash(es)?)\b/, ["amenity:car_wash"], ["car wash"]),
+    errand("Auto repair", /\b(mechanics?|auto (repair|shop|body)|car repair|oil change|tires?|tyres?|body shop)\b/, ["shop:car_repair", "shop:tyres", "shop:car_parts", "craft:mechanic"], ["auto repair", "oil change", "tire shop"]),
+    errand("Grocery", /\b(grocer(y|ies)|supermarkets?|food stores?|convenience stores?|bodegas?)\b/, ["shop:supermarket", "shop:grocery", "shop:convenience", "shop:greengrocer"], ["supermarket", "grocery store", "convenience store"]),
+    errand("Liquor store", /\b(liquor( stores?)?|wine (stores?|shops?)|beer stores?|bottle shops?|spirits)\b/, ["shop:alcohol", "shop:wine", "shop:beverages"], ["liquor store", "wine shop"]),
+    errand("Hardware store", /\b(hardware|home improvement|lumber)\b/, ["shop:hardware", "shop:doityourself", "shop:trade"], ["hardware store", "home improvement"]),
+    errand("Post office", /\b(post office|usps|mail|shipping|ups store|fedex)\b/, ["amenity:post_office", "shop:copyshop"], ["post office", "shipping"]),
+    errand("Bank", /\b(banks?|atms?|credit union)\b/, ["amenity:bank", "amenity:atm"], ["bank", "credit union"]),
+    errand("Laundromat", /\b(laundromats?|laundry|dry clean(ers|ing)?|wash and fold)\b/, ["shop:laundry", "shop:dry_cleaning"], ["laundromat", "dry cleaner"]),
+    errand("Hotel", /\b(hotels?|motels?|inns?|lodging|bed and breakfast|hostels?)\b/, ["tourism:hotel", "tourism:motel", "tourism:guest_house", "tourism:hostel"], ["hotel", "motel"]),
+    errand("Clothing store", /\b(clothes|clothing|thrift( stores?| shops?)?|boutiques?|shoes?|apparel|consignment)\b/, ["shop:clothes", "shop:second_hand", "shop:shoes", "shop:boutique"], ["clothing store", "thrift store"]),
+    errand("Electronics", /\b(phone (repair|store|shop)|cell ?phones?|electronics|computer (repair|store))\b/, ["shop:mobile_phone", "shop:electronics", "shop:computer"], ["phone repair", "electronics store"]),
+    errand("Florist", /\b(florists?|flower shops?)\b/, ["shop:florist"], ["florist"]),
+    errand("Place of worship", /\b(church(es)?|mosques?|synagogues?|temples?|places? of worship)\b/, ["amenity:place_of_worship"], ["church", "mosque", "synagogue", "temple"]),
+    errand("School", /\b(schools?|colleges?|universit(y|ies)|campus)\b/, ["amenity:school", "amenity:college", "amenity:university"], ["school", "college"]),
+    errand("Police", /\b(police|sheriff)\b/, ["amenity:police"], ["police station"]),
+    errand("Government office", /\b(court ?house|courts?|city hall|town hall)\b/, ["amenity:courthouse", "amenity:townhall"], ["courthouse", "city hall"]),
+    errand("Storage", /\b(storage units?|self storage)\b/, ["shop:storage_rental", "amenity:storage_rental"], ["self storage"]),
+    errand("Parking", /\b(parking( garage| lot)?)\b/, ["amenity:parking"], ["parking garage"]),
+  ];
   // Turn one Nominatim result row into a place (or null if it doesn't fit).
   function fromNominatim(row, g, uLat, uLon, label) {
     const tag = `${row.category}:${row.type}`;
@@ -202,6 +245,9 @@
       labels.add("Restaurant"); labels.add("Café"); labels.add("Fast food");
     }
     const groups = GROUPS.filter((g) => labels.has(g[0]) && g[6].length);
+    // Everyday places named in the words (dentist, DMV, smoke shop) get their own searches.
+    const errands = ERRANDS.filter((e) => e.re.test(q));
+    errands.forEach((e) => { groups.push(e.g); labels.add(e.g[0]); });
     // Words left over after the ones understood above, used to judge name matches.
     const words = q.trim().split(" ").filter((w) => w.length >= 3 && !STOP.test(w));
     const stem = (w) => w.replace(/(ies|es|s)$/, "").slice(0, 6);
@@ -209,6 +255,9 @@
     const textOf = (p, row) => `${p.name} ${p.type} ${(p.cuisine || []).join(" ")} ${row ? row.type : ""}`.toLowerCase().replace(/_/g, " ");
     function fits(p, row) {
       const hay = textOf(p, row);
+      // Asked-for everyday places: right category, and for name-based ones (the DMV) the right name.
+      const e = errands.find((x) => x.g[0] === p.type);
+      if (e) return !e.nameRe || e.nameRe.test(p.name);
       const nameHit = stems.some((s) => s.length >= 3 && hay.includes(s));
       const kindHit = labels.has(p.type);
       const food = cuisines.length || diets.length;
