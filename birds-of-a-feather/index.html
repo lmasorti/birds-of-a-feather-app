@@ -122,7 +122,7 @@ main{flex:1;display:flex}
 .fm-sum{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fm-caret{width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-2px);transition:transform .2s;flex:none}
 .fm-btn[aria-expanded="true"] .fm-caret{transform:rotate(-135deg) translateY(-1px)}
-.fm-panel{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:30;width:min(440px,92vw);background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 40px -18px rgba(60,35,20,.45);padding:14px 16px 12px;display:grid;gap:12px;text-align:left}
+.fm-panel{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:30;width:min(440px,92vw);background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 40px -18px rgba(60,35,20,.45);padding:14px 16px 12px;display:grid;gap:12px;text-align:left;max-height:min(72vh,620px);overflow-y:auto;overscroll-behavior:contain}
 .fm-panel[hidden]{display:none}
 .fm-h{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
 .fm-opts{display:flex;flex-wrap:wrap;gap:6px}
@@ -1225,9 +1225,10 @@ async function crawl(){
       const radius=n.radius||STEPS[0];
       const custom=store.mode==="custom"?customQ():"";
       if(store.mode==="custom"&&!custom) break;
-      const key=`${n.lat},${n.lon},${radius},${store.mode},${custom},${picked().join("|")}`;
+      const cw=custom?[]:cuisWords();
+      const key=`${n.lat},${n.lon},${radius},${store.mode},${custom},${picked().join("|")},${cw.join("|")}`;
       const exclude=()=>custom?n.places.filter(p=>p.customs&&p.customs.includes(custom)).map(p=>p.id):[...pool().map(p=>p.name),...n.places.map(p=>p.id)];
-      if(!crawler||crawlKey!==key){ crawler=window.createCrawler(n.lat,n.lon,n.label,{radius,exclude:exclude(),groups:modeGroups(),town:n.label,custom}); crawlKey=key; }
+      if(!crawler||crawlKey!==key){ crawler=window.createCrawler(n.lat,n.lon,n.label,{radius,exclude:exclude(),groups:modeGroups(),town:n.label,custom,cuisineWords:cw}); crawlKey=key; }
       let batch;
       try{ batch=await crawler.next(); }
       catch(e){
@@ -1464,7 +1465,7 @@ function renderDeck(){
   renderNear();
   setTimeout(fitDeck,0);
   cur=deck();
-  const searchKey=JSON.stringify([store.nearby&&store.nearby.lat,store.nearby&&store.nearby.lon,store.mode,store.customQ,store.filt]);
+  const searchKey=JSON.stringify([store.nearby&&store.nearby.lat,store.nearby&&store.nearby.lon,store.mode,store.customQ,store.filt,store.cuis]);
   if(searchKey!==shownKey&&cur.length<3&&deckAll().some(x=>photoState(x)==="pending")) cur=[]; // first cards of a new search: wait for three
   else if(cur.length) shownKey=searchKey;
   // Keep the cards already on screen in the same order, so nothing swaps while someone is looking.
@@ -1581,6 +1582,26 @@ const chipsForMode=()=>store.mode==="food"?FILTERS.food:store.mode==="activities
 const customQ=()=>String(store.customQ||"").trim().toLowerCase();
 const picked=()=>(store.filt||[]).filter(l=>chipsForMode().some(c=>c[0]===l));
 const pickedTypes=()=>{ const p=picked(); return p.length?new Set(chipsForMode().filter(c=>p.includes(c[0])).flatMap(c=>c[1])):null; };
+/* Cuisine filter (Food and Both): keep places whose listed cuisines, or name, match a picked cuisine. */
+const pickedCuis=()=>store.mode==="food"||store.mode==="both"?(store.cuis||[]).filter(k=>CUISINES.some(c=>c[0]===k)):[];
+const cuisTags=()=>new Set(pickedCuis().flatMap(k=>(CUISINES.find(c=>c[0]===k)||[,,[]])[2]));
+function servesPicked(x){
+  const tags=cuisTags(); if(!tags.size) return true;
+  if((x.cuisine||[]).some(t=>tags.has(t))) return true;
+  const name=String(x.name||"").toLowerCase();
+  return [...tags].some(t=>t.length>=4&&name.includes(t.replace(/_/g," ")));
+}
+// Words to search the map for, so a picked cuisine finds more than the usual restaurant list holds.
+const cuisWords=()=>[...new Set(pickedCuis().flatMap(k=>{ const c=CUISINES.find(x=>x[0]===k); return c?[c[1].split(" ")[0].toLowerCase(),...c[2].slice(0,2).map(t=>t.replace(/_/g," "))]:[]; }))].slice(0,8);
+function toggleCuisine(k){
+  let c=store.cuis||[];
+  if(k==="*") c=[]; else c=c.includes(k)?c.filter(x=>x!==k):c.concat(k);
+  store.cuis=c;
+  const n=store.nearby;
+  if(n&&Number.isFinite(n.lat)){ n.radius=STEPS[0]; n.maxed=false; }
+  crawler=null; backTop=null; onScreen=[]; save();
+  renderDeck(); crawl();
+}
 const modeOK=x=>{
   // Custom: only places found for the words the visitor typed.
   if(store.mode==="custom") return !!(customQ()&&x.customs&&x.customs.includes(customQ()));
@@ -1588,6 +1609,8 @@ const modeOK=x=>{
   if(x.customs&&!FOOD_TYPES.has(x.type)&&!ACTIVITY_GROUPS.includes(x.type)) return false;
   if(store.mode==="food"&&!isFood(x)) return false;
   if(store.mode==="activities"&&isFood(x)) return false;
+  // A picked cuisine shows only food places that serve it.
+  if(pickedCuis().length&&(!isFood(x)||!servesPicked(x))) return false;
   const t=pickedTypes(); return !t||t.has(x.type);
 };
 const modeGroups=()=>{
@@ -1605,7 +1628,8 @@ function filtersSummary(){
   if(store.mode==="custom") return customQ()?`Custom: ${store.customQ}`:"Custom search";
   const modeL=(MODES.find(m=>m[0]===store.mode)||[,""])[1];
   const p=picked();
-  return [modeL, store.sort==="match"?"Best match":"Top rated", p.length?(p.length===1?p[0]:`${p.length} categories`):""].filter(Boolean).join(" · ");
+  const pc=pickedCuis().map(k=>(CUISINES.find(c=>c[0]===k)||[,k])[1]);
+  return [modeL, store.sort==="match"?"Best match":"Top rated", pc.length?(pc.length===1?pc[0]:`${pc.length} cuisines`):"", p.length?(p.length===1?p[0]:`${p.length} categories`):""].filter(Boolean).join(" · ");
 }
 function renderFilters(){
   const el=document.getElementById("filters"); if(!el) return;
@@ -1615,6 +1639,7 @@ function renderFilters(){
   const panel=`<div class="fm-panel" id="fm-panel" role="dialog" aria-label="Filters"${fmOpen?"":" hidden"}>
       <div class="fm-sec"><div class="fm-h">Show</div><div class="fm-opts">${MODES.map(([k,l])=>`<button type="button" class="fm-opt" data-mode="${k}">${l}</button>`).join("")}</div></div>
       ${store.mode&&!custom?`<div class="fm-sec"><div class="fm-h">Sort by</div><div class="fm-opts"><button type="button" class="fm-opt" data-sort="rated">Top rated</button><button type="button" class="fm-opt" data-sort="match">Best match</button></div></div>
+      ${store.mode==="food"||store.mode==="both"?`<div class="fm-sec"><div class="fm-h">Cuisine</div><div class="fm-opts"><button type="button" class="fm-opt" data-cuis="*">Any</button>${CUISINES.map(([k,l])=>`<button type="button" class="fm-opt" data-cuis="${k}">${esc(l)}</button>`).join("")}</div></div>`:""}
       <div class="fm-sec"><div class="fm-h">Categories</div><div class="fm-opts"><button type="button" class="fm-opt" data-filt="*">All</button>${chips.map(([l])=>`<button type="button" class="fm-opt" data-filt="${esc(l)}">${esc(l)}</button>`).join("")}</div></div>`:""}
       ${custom?`<p class="fm-tip">Type what you're looking for in the box below the menu.</p>`:""}
       <div class="fm-foot"><button type="button" class="pill solid" id="fm-done">Done</button></div>
@@ -1632,6 +1657,8 @@ function renderFilters(){
   el.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",store.mode===b.dataset.mode));
   el.querySelectorAll("[data-sort]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sort==="match"?store.sort==="match":store.sort!=="match"));
   el.querySelectorAll("[data-filt]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.filt==="*"?!p.length:p.includes(b.dataset.filt)));
+  const pc=pickedCuis();
+  el.querySelectorAll("[data-cuis]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.cuis==="*"?!pc.length:pc.includes(b.dataset.cuis)));
   const q=$("custom-q"); if(q&&document.activeElement!==q) q.value=store.customQ||"";
 }
 function setFilterMenu(open){ fmOpen=open; renderFilters(); if(open){ const f=document.querySelector("#fm-panel [aria-pressed=\"true\"]")||document.querySelector("#fm-panel button"); if(f) f.focus({preventScroll:true}); } }
@@ -1865,12 +1892,13 @@ $("demo").onclick=demo;
 document.addEventListener("click",e=>{
   const rp=e.target.closest("[data-report],#p-x");
   if(rp){ if(rp.id==="p-x") return $("pdlg").close(); return openReport(rp.dataset.report); }
-  const t=e.target.closest("[data-sort],[data-more],#i-x,[data-filt],[data-mode],[data-go],[data-open],[data-unsave],[data-reviews],[data-loc],#logout,#restart,#near-go,#near-sc,#r-x,#loc-change,#loc-cancel,#loc-here"); if(!t) return;
+  const t=e.target.closest("[data-cuis],[data-sort],[data-more],#i-x,[data-filt],[data-mode],[data-go],[data-open],[data-unsave],[data-reviews],[data-loc],#logout,#restart,#near-go,#near-sc,#r-x,#loc-change,#loc-cancel,#loc-here"); if(!t) return;
   if(t.dataset.sort){ store.sort=t.dataset.sort; backTop=null; onScreen=[]; save(); renderDeck(); return; }
   if(t.dataset.more) return openDetails(t.dataset.more);
   if(t.id==="i-x") return $("idlg").close();
   if(t.dataset.reviews&&$("idlg").open) $("idlg").close();
   if(t.dataset.filt){ toggleFilter(t.dataset.filt); return; }
+  if(t.dataset.cuis){ toggleCuisine(t.dataset.cuis); return; }
   if(t.dataset.mode) return setMode(t.dataset.mode);
   if(t.id==="loc-change"){ pickerOpen=true; renderNear(); return; }
   if(t.id==="loc-cancel"){ pickerOpen=false; renderNear(); return; }

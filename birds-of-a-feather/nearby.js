@@ -297,6 +297,8 @@
       for (let pg = 0; pg < 3; pg++) tasks.push({ g: "custom", w: custom, page: pg });
       if (town) tasks.push({ g: "custom", w: `${custom} ${town}`, page: 0, loose: true });
     } else {
+      // Picked cuisines ("pizza", "thai"): search for those foods first; the site keeps the places that serve them.
+      for (const w of (opts.cuisineWords || []).slice(0, 8)) { tasks.push({ g: "custom", w, page: 0 }); tasks.push({ g: "custom", w, page: 1 }); }
       for (const g of groups) for (const w of g[6]) tasks.push({ g, w, page: 0 });
       for (const g of groups) for (const w of g[6]) tasks.push({ g, w, page: 1 });
     }
