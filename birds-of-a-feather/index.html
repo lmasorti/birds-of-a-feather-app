@@ -115,6 +115,27 @@ main{flex:1;display:flex}
 .loc-pill .lp-chg{color:var(--accent);font-weight:600}
 .near .lnk svg{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
 .filters{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%;max-width:640px}
+.fmenu{position:relative;display:flex;justify-content:center}
+.fm-btn{display:inline-flex;align-items:center;gap:8px;max-width:min(560px,92vw);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 16px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 1px 0 var(--line)}
+.fm-btn:hover,.fm-btn[aria-expanded="true"]{border-color:var(--accent)}
+.fm-ico{width:16px;height:16px;color:var(--accent);flex:none}
+.fm-sum{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fm-caret{width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-2px);transition:transform .2s;flex:none}
+.fm-btn[aria-expanded="true"] .fm-caret{transform:rotate(-135deg) translateY(-1px)}
+.fm-panel{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:30;width:min(440px,92vw);background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 40px -18px rgba(60,35,20,.45);padding:14px 16px 12px;display:grid;gap:12px;text-align:left}
+.fm-panel[hidden]{display:none}
+.fm-h{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.fm-opts{display:flex;flex-wrap:wrap;gap:6px}
+.fm-opt{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.fm-opt[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.fm-tip{font-size:13px;color:var(--muted);margin:0}
+.suggest{position:absolute;z-index:60;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px -18px rgba(60,35,20,.45);padding:6px;display:grid;gap:2px;max-height:320px;overflow:auto}
+.suggest[hidden]{display:none}
+.sug{display:grid;gap:1px;text-align:left;border:0;background:none;border-radius:10px;padding:8px 10px;font:inherit;color:var(--ink);cursor:pointer}
+.sug b{font-weight:600;font-size:14px}
+.sug span{font-size:12.5px;color:var(--muted)}
+.sug:hover,.sug.on{background:var(--soft)}
+.fm-foot{display:flex;justify-content:flex-end;border-top:1px solid var(--line);padding-top:10px}
 .filters .custom-form{flex-basis:100%;width:min(560px,100%);max-width:560px;margin:2px auto 0}
 .filters .chip-wrap{flex-basis:100%;position:relative;min-width:0;display:flex;justify-content:center}
 .chip-wrap::before,.chip-wrap::after{content:"";position:absolute;top:0;bottom:4px;width:28px;pointer-events:none;opacity:0;transition:opacity .2s}
@@ -376,7 +397,7 @@ footer ul{text-align:left;padding-left:18px;margin:10px 0 0;display:grid;gap:3px
 <section class="about gut" id="about" aria-labelledby="about-h">
   <div class="about-in">
     <h1 id="about-h">Birds of a Feather: find places near you that match your personality</h1>
-    <p><b>Birds of a Feather</b> is a free app for finding your kind of place, wherever you are. Like the saying goes, birds of a feather flock together: the app matches you with restaurants, coffee shops, bars and activities where people like you already go.</p>
+    <p><b>Birds of a Feather</b> is a free app for finding your kind of place, wherever you are. Like the saying goes, birds of a feather fly together: the app matches you with restaurants, coffee shops, bars and activities where people like you already go.</p>
     <p>Take a two-minute personality quiz, then swipe through cafés, hiking trails, pubs, museums, parks and things to do near you. Each place is ranked by how well it fits the way you like to spend time, from quiet bookstores to lively trivia nights.</p>
     <h2>How it works</h2>
     <ul class="spots">
@@ -607,6 +628,7 @@ function renderNear(){
   }
   el.innerHTML=top+box+after;
   const q=$("quick-q"); if(typed) q.value=typed; if(focused){ q.focus(); try{q.setSelectionRange(typed.length,typed.length);}catch(e){} }
+  if(typeof placeSuggest==="function") placeSuggest();
 }
 /* Precise location without a pop-up, only if the visitor already allowed it before. */
 async function allowedPosition(){
@@ -910,6 +932,77 @@ function openDetails(id){
   try{$("idlg").showModal();}catch(e){$("idlg").setAttribute("open","");}
 }
 
+
+/* ---------- suggestions while typing ----------
+   Location box: matching cities, towns and addresses (Photon, a free OpenStreetMap search built
+   for type-ahead). Custom box: common searches that the Custom option understands.
+   One suggestion list floats under whichever box is in use; it survives the boxes being redrawn. */
+const US_STATES={Alabama:"AL",Alaska:"AK",Arizona:"AZ",Arkansas:"AR",California:"CA",Colorado:"CO",Connecticut:"CT",Delaware:"DE",Florida:"FL",Georgia:"GA",Hawaii:"HI",Idaho:"ID",Illinois:"IL",Indiana:"IN",Iowa:"IA",Kansas:"KS",Kentucky:"KY",Louisiana:"LA",Maine:"ME",Maryland:"MD",Massachusetts:"MA",Michigan:"MI",Minnesota:"MN",Mississippi:"MS",Missouri:"MO",Montana:"MT",Nebraska:"NE",Nevada:"NV","New Hampshire":"NH","New Jersey":"NJ","New Mexico":"NM","New York":"NY","North Carolina":"NC","North Dakota":"ND",Ohio:"OH",Oklahoma:"OK",Oregon:"OR",Pennsylvania:"PA","Rhode Island":"RI","South Carolina":"SC","South Dakota":"SD",Tennessee:"TN",Texas:"TX",Utah:"UT",Vermont:"VT",Virginia:"VA",Washington:"WA","West Virginia":"WV",Wisconsin:"WI",Wyoming:"WY","District of Columbia":"DC"};
+const CUSTOM_IDEAS=["rooftop bar","live music","jazz club","karaoke","comedy club","escape room","bowling","arcade","mini golf","axe throwing","climbing gym","yoga studio","trivia night","wine bar","cocktail bar","sports bar","brewery","speakeasy","coffee shop","bubble tea","brunch","vegan brunch","vegan","vegetarian","gluten free","halal","kosher","sushi","ramen","pho","tacos","pizza","burgers","bbq","dim sum","thai","indian","korean","mediterranean","seafood","steakhouse","bakery","donuts","ice cream","dessert","late night food","food trucks","farmers market","bookstore","record store","thrift store","art gallery","museum","movie theater","botanical garden","dog park","playground","hiking","swimming pool","ice skating","dance class","spa","massage","nail salon","hair salon","barber","tattoo","smoke shop","vape shop","liquor store","grocery store","pharmacy","urgent care","dentist","vet","DMV","post office","bank","gas station","car wash","laundromat","hardware store","hotel"];
+let sugBox=null, sugFor=null, sugItems=[], sugActive=-1, sugTimer=null, sugSeq=0;
+function sugEl(){ if(!sugBox){ sugBox=document.createElement("div"); sugBox.className="suggest"; sugBox.id="suggest"; sugBox.setAttribute("role","listbox"); sugBox.hidden=true; document.body.appendChild(sugBox); } return sugBox; }
+function placeSuggest(){
+  const box=sugEl(), input=sugFor&&$(sugFor);
+  if(!input||box.hidden) return;
+  const r=input.getBoundingClientRect();
+  box.style.left=(r.left+window.scrollX)+"px"; box.style.top=(r.bottom+window.scrollY+6)+"px"; box.style.width=r.width+"px";
+}
+function hideSuggest(){ const box=sugEl(); box.hidden=true; sugItems=[]; sugActive=-1; const i=sugFor&&$(sugFor); if(i) i.setAttribute("aria-expanded","false"); }
+function showSuggest(id,items){
+  sugFor=id; sugItems=items; sugActive=-1;
+  const box=sugEl(), input=$(id);
+  if(!items.length||!input||document.activeElement!==input){ hideSuggest(); return; }
+  box.innerHTML=items.map((s,i)=>'<button type="button" class="sug" role="option" data-sug="'+i+'"><b>'+esc(s.label)+'</b>'+(s.sub?'<span>'+esc(s.sub)+'</span>':'')+'</button>').join("");
+  box.hidden=false; input.setAttribute("aria-expanded","true"); input.setAttribute("aria-controls","suggest");
+  placeSuggest();
+}
+function markSuggest(){ sugEl().querySelectorAll(".sug").forEach((b,i)=>b.classList.toggle("on",i===sugActive)); }
+async function locationIdeas(q){
+  const n=store.nearby, near=n&&Number.isFinite(n.lat)?"&lat="+n.lat+"&lon="+n.lon:"";
+  const r=await fetch("/api/suggest?q="+encodeURIComponent(q)+near,{signal:AbortSignal.timeout(6000)});
+  const d=await r.json();
+  return (d.items||[]).filter(x=>Number.isFinite(x.lat));
+}
+function customIdeas(q){
+  const s=q.toLowerCase().trim();
+  const starts=CUSTOM_IDEAS.filter(x=>x.toLowerCase().startsWith(s)), has=CUSTOM_IDEAS.filter(x=>!x.toLowerCase().startsWith(s)&&x.toLowerCase().includes(s));
+  return starts.concat(has).filter(x=>x.toLowerCase()!==s).slice(0,6).map(x=>({label:x}));
+}
+function pickSuggest(i){
+  const s=sugItems[i]; if(!s) return;
+  const id=sugFor; hideSuggest();
+  if(id==="quick-q"||id==="loc-q"){
+    // Go straight to the place picked, and clear the box.
+    ["quick-q","loc-q"].forEach(k=>{ const el=$(k); if(el){ el.value=""; el.blur(); } });
+    pickerOpen=false;
+    setLocation({lat:s.lat,lon:s.lon,label:s.short||s.label,precise:true,manual:true});
+    toast("Showing places near "+(s.short||s.label));
+  }else if(id==="custom-q"){
+    $("custom-q").value=s.label; $("custom-form").requestSubmit();
+  }
+}
+document.addEventListener("input",e=>{
+  const id=e.target&&e.target.id; if(!["quick-q","loc-q","custom-q"].includes(id)) return;
+  const q=e.target.value.trim(); clearTimeout(sugTimer);
+  if(q.length<2){ hideSuggest(); return; }
+  if(id==="custom-q"){ showSuggest(id,customIdeas(q)); return; }
+  const seq=++sugSeq;
+  sugTimer=setTimeout(async()=>{ try{ const items=await locationIdeas(q); if(seq===sugSeq) showSuggest(id,items); }catch(err){} },250);
+});
+document.addEventListener("keydown",e=>{
+  const id=e.target&&e.target.id; if(id!==sugFor||sugEl().hidden) return;
+  if(e.key==="ArrowDown"){ e.preventDefault(); sugActive=Math.min(sugItems.length-1,sugActive+1); markSuggest(); }
+  else if(e.key==="ArrowUp"){ e.preventDefault(); sugActive=Math.max(-1,sugActive-1); markSuggest(); }
+  else if(e.key==="Enter"&&sugActive>=0){ e.preventDefault(); pickSuggest(sugActive); }
+  else if(e.key==="Escape"){ hideSuggest(); }
+},true);
+document.addEventListener("pointerdown",e=>{
+  const b=e.target.closest(".sug"); if(b){ e.preventDefault(); pickSuggest(+b.dataset.sug); return; }
+  if(!e.target.closest("#suggest")&&!["quick-q","loc-q","custom-q"].includes(e.target.id)) hideSuggest();
+});
+document.addEventListener("submit",()=>hideSuggest(),true);
+addEventListener("resize",placeSuggest); addEventListener("scroll",placeSuggest,{passive:true});
+
 /* ---------- reviews ---------- */
 let reviewsOff=false; const rsum={};
 /* "★★★★☆ 4.6 · 12 reviews" (from Birds of a Feather reviews), or "No ratings yet". */
@@ -1179,6 +1272,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const globe=`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5s1.2-6.1 3.8-8.5z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`;
 const pinBig=`<svg viewBox="0 0 24 24" class="ph-pin" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="9.8" r="2.3" fill="currentColor"/></svg>`;
+const funnel=`<svg viewBox="0 0 24 24" aria-hidden="true" class="fm-ico"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 const flag=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4m0 0h10l-2 4 2 4H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
 /* ---------- reports: visitors tell us when a place shouldn't be here ---------- */
 let pPlace=null;
@@ -1503,37 +1597,51 @@ const modeGroups=()=>{
 /* The filter bar is only rebuilt when the set of chips changes (switching Food/Activities/Both).
    Otherwise the buttons stay put and just update which ones are selected, so the chip row keeps
    its scroll position and the chip you tapped stays in view. */
+/* One "Filters" menu instead of rows of buttons: what to show, how to sort, and categories.
+   The menu stays open while choices are made, and closes on Done, Escape or a tap outside it. */
+let fmOpen=false;
+function filtersSummary(){
+  if(!store.mode) return "Choose what to show";
+  if(store.mode==="custom") return customQ()?`Custom: ${store.customQ}`:"Custom search";
+  const modeL=(MODES.find(m=>m[0]===store.mode)||[,""])[1];
+  const p=picked();
+  return [modeL, store.sort==="match"?"Best match":"Top rated", p.length?(p.length===1?p[0]:`${p.length} categories`):""].filter(Boolean).join(" · ");
+}
 function renderFilters(){
   const el=document.getElementById("filters"); if(!el) return;
-  const modeSeg=`<div class="seg mode-seg" role="group" aria-label="Show">${MODES.map(([k,l])=>`<button type="button" data-mode="${k}">${l}</button>`).join("")}</div>`;
-  const mark=()=>el.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",store.mode===b.dataset.mode));
-  // Before anything is picked: just the four choices.
-  if(!store.mode){ if(el.dataset.key!=="none"){ el.innerHTML=modeSeg; el.dataset.key="none"; } mark(); return; }
-  if(store.mode==="custom"){
-    if(el.dataset.key!=="custom"){
-      el.innerHTML=modeSeg+`<form id="custom-form" class="loc-form custom-form" role="search"><input id="custom-q" type="search" maxlength="80" placeholder="What are you looking for? Try rooftop bar, vegan brunch, bowling" aria-label="Custom search" autocomplete="off"><button class="pill solid" type="submit">Find</button></form><p class="custom-note">Custom search looks beyond our usual picks, so it can include any kind of business or service, including places without photos, reviews or a personality match. Results come from OpenStreetMap and may be incomplete or out of date. Check hours and details before you go.</p>`;
-      el.dataset.key="custom";
-    }
-    const q=$("custom-q"); if(q&&document.activeElement!==q) q.value=store.customQ||"";
-    mark(); return;
-  }
   const p=picked();
-  const key=store.mode;
-  if(el.dataset.key!==key||!el.querySelector(".chip-row")){
-    const oldRow=el.querySelector(".chip-row"), keepScroll=oldRow&&el.dataset.key===key?oldRow.scrollLeft:0;
-    el.innerHTML=`<div class="seg mode-seg" role="group" aria-label="Show">${MODES.map(([k,l])=>`<button type="button" data-mode="${k}">${l}</button>`).join("")}</div>
-      <div class="seg sort-seg" role="group" aria-label="Sort by"><button type="button" data-sort="rated">Top rated</button><button type="button" data-sort="match">Best match</button></div>
-      <div class="chip-wrap"><div class="chip-row" role="group" aria-label="Categories"><button type="button" class="fchip" data-filt="*">All</button>${chipsForMode().map(([l])=>`<button type="button" class="fchip" data-filt="${esc(l)}">${esc(l)}</button>`).join("")}</div></div>`;
+  const custom=store.mode==="custom";
+  const chips=store.mode&&!custom?chipsForMode():[];
+  const panel=`<div class="fm-panel" id="fm-panel" role="dialog" aria-label="Filters"${fmOpen?"":" hidden"}>
+      <div class="fm-sec"><div class="fm-h">Show</div><div class="fm-opts">${MODES.map(([k,l])=>`<button type="button" class="fm-opt" data-mode="${k}">${l}</button>`).join("")}</div></div>
+      ${store.mode&&!custom?`<div class="fm-sec"><div class="fm-h">Sort by</div><div class="fm-opts"><button type="button" class="fm-opt" data-sort="rated">Top rated</button><button type="button" class="fm-opt" data-sort="match">Best match</button></div></div>
+      <div class="fm-sec"><div class="fm-h">Categories</div><div class="fm-opts"><button type="button" class="fm-opt" data-filt="*">All</button>${chips.map(([l])=>`<button type="button" class="fm-opt" data-filt="${esc(l)}">${esc(l)}</button>`).join("")}</div></div>`:""}
+      ${custom?`<p class="fm-tip">Type what you're looking for in the box below the menu.</p>`:""}
+      <div class="fm-foot"><button type="button" class="pill solid" id="fm-done">Done</button></div>
+    </div>`;
+  const key=JSON.stringify([store.mode,chips.map(c=>c[0])]);
+  if(el.dataset.key!==key){
+    el.innerHTML=`<div class="fmenu"><button type="button" class="fm-btn" id="fm-btn" aria-haspopup="dialog" aria-expanded="${fmOpen}" aria-controls="fm-panel">${funnel}<span class="fm-sum"></span><span class="fm-caret" aria-hidden="true"></span></button>${panel}</div>`
+      +(custom?`<form id="custom-form" class="loc-form custom-form" role="search"><input id="custom-q" type="search" maxlength="80" placeholder="What are you looking for? Try rooftop bar, vegan brunch, bowling" aria-label="Custom search" autocomplete="off"><button class="pill solid" type="submit">Find</button></form><p class="custom-note">Custom search looks beyond our usual picks, so it can include any kind of business or service, including places without photos, reviews or a personality match. Results come from OpenStreetMap and may be incomplete or out of date. Check hours and details before you go.</p>`:"");
     el.dataset.key=key;
-    const row=el.querySelector(".chip-row");
-    row.scrollLeft=keepScroll;
-    row.addEventListener("scroll",()=>updateChipFade(row),{passive:true});
   }
+  // Update in place: the summary on the button, which choices are selected, open or closed.
+  el.querySelector(".fm-sum").textContent=filtersSummary();
+  const btn=$("fm-btn"); btn.setAttribute("aria-expanded",fmOpen);
+  $("fm-panel").hidden=!fmOpen;
   el.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",store.mode===b.dataset.mode));
   el.querySelectorAll("[data-sort]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sort==="match"?store.sort==="match":store.sort!=="match"));
   el.querySelectorAll("[data-filt]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.filt==="*"?!p.length:p.includes(b.dataset.filt)));
-  updateChipFade(el.querySelector(".chip-row"));
+  const q=$("custom-q"); if(q&&document.activeElement!==q) q.value=store.customQ||"";
 }
+function setFilterMenu(open){ fmOpen=open; renderFilters(); if(open){ const f=document.querySelector("#fm-panel [aria-pressed=\"true\"]")||document.querySelector("#fm-panel button"); if(f) f.focus({preventScroll:true}); } }
+document.addEventListener("click",e=>{
+  if(e.target.closest("#fm-btn")){ setFilterMenu(!fmOpen); return; }
+  if(e.target.closest("#fm-done")){ setFilterMenu(false); $("fm-btn").focus(); return; }
+  // A tap outside the open menu closes it.
+  if(fmOpen&&!e.target.closest(".fmenu")) setFilterMenu(false);
+});
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&fmOpen){ setFilterMenu(false); const b=$("fm-btn"); if(b) b.focus(); } });
 /* Fade the edges of the chip row when there are more chips to scroll to. */
 function updateChipFade(row){
   if(!row) return;
@@ -1762,7 +1870,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.more) return openDetails(t.dataset.more);
   if(t.id==="i-x") return $("idlg").close();
   if(t.dataset.reviews&&$("idlg").open) $("idlg").close();
-  if(t.dataset.filt){ const l=t.dataset.filt; toggleFilter(l); revealChip(l); return; }
+  if(t.dataset.filt){ toggleFilter(t.dataset.filt); return; }
   if(t.dataset.mode) return setMode(t.dataset.mode);
   if(t.id==="loc-change"){ pickerOpen=true; renderNear(); return; }
   if(t.id==="loc-cancel"){ pickerOpen=false; renderNear(); return; }
