@@ -93,6 +93,11 @@ nav{display:flex;gap:2px}
 .nav:hover{color:var(--ink)}
 .pill{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:500}
 .pill.solid{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.pill:disabled{opacity:.6}
+.who{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.pro-tag{display:inline-block;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.plan p{margin:0 0 10px}
+.plan .row-btns{margin:4px 0 8px}
 .who{display:flex;align-items:center;gap:8px}
 
 main{flex:1;display:flex}
@@ -420,7 +425,7 @@ footer ul{text-align:left;padding-left:18px;margin:10px 0 0;display:grid;gap:3px
 
 <dialog id="dlg" aria-labelledby="dlg-title">
   <div class="dlg">
-    <div class="dlg-hd"><h2 id="dlg-title">Join the flock</h2><button class="x" id="dlg-x" type="button" aria-label="Close">×</button></div>
+    <div class="dlg-hd"><h2 id="dlg-title">Create your account</h2><button class="x" id="dlg-x" type="button" aria-label="Close">×</button></div>
     <div class="tabs" role="tablist">
       <button class="tab" id="tab-new" role="tab" type="button" aria-selected="true">Create account</button>
       <button class="tab" id="tab-in" role="tab" type="button" aria-selected="false">Log in</button>
@@ -429,7 +434,6 @@ footer ul{text-align:left;padding-left:18px;margin:10px 0 0;display:grid;gap:3px
       <label>First name<input id="n-name" autocomplete="given-name"></label>
       <label>Email<input id="n-email" type="email" autocomplete="email"></label>
       <label>Password<input id="n-pass" type="password" autocomplete="new-password"></label>
-      <label>ZIP code<input id="n-zip" inputmode="numeric" maxlength="5" autocomplete="postal-code" ></label>
       <p class="err" id="n-err" role="alert"></p>
       <button class="btn" type="submit">Create account</button>
     </form>
@@ -441,7 +445,7 @@ footer ul{text-align:left;padding-left:18px;margin:10px 0 0;display:grid;gap:3px
     </form>
     <div class="or">or</div>
     <button class="btn ghost" id="demo" type="button">Use the demo account</button>
-    <p class="fine">Preview build: accounts are saved in this browser only, and passwords are never stored.</p>
+    <p class="fine">Your account, quiz results and saved places are stored securely, so you can log back in from any device. Passwords are encrypted and never shown to anyone.</p>
   </div>
 </dialog>
 
@@ -544,9 +548,65 @@ try{
     n.usedImg={}; n.photoRules=PHOTO_RULES;
   }
 }catch(e){}
-function save(){try{localStorage.setItem("bof-app",JSON.stringify(store));}catch(e){}}
+let syncT=null;
+function save(){
+  try{localStorage.setItem("bof-app",JSON.stringify(store));}catch(e){}
+  if(acct()){ clearTimeout(syncT); syncT=setTimeout(syncProfile,1500); }
+}
 const me=()=>store.current&&store.users[store.current]?store.users[store.current]:store.guest;
 const acct=()=>store.current?store.users[store.current]:null;
+const isPro=()=>!!(acct()&&acct().pro);
+if(store.mode==="custom"&&!isPro()) store.mode="both";
+
+/* accounts live in the Neon database (api/auth.js); this browser keeps a copy for speed */
+const api=(path,body)=>fetch(path,body===undefined?{cache:"no-store"}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
+  .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Something went wrong. Try again.");return d;});
+function profileOf(p){
+  const out={answers:p.answers||null,scores:p.scores,saved:p.saved||[],food:p.food};
+  try{ if(JSON.stringify(p.swiped||{}).length<60000) out.swiped=p.swiped||{}; }catch(e){}
+  return out;
+}
+function syncProfile(keep){
+  clearTimeout(syncT); const a=acct(); if(!a) return;
+  fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},keepalive:!!keep,body:JSON.stringify({action:"save",profile:profileOf(a)})}).catch(()=>{});
+}
+addEventListener("pagehide",()=>{ if(syncT) syncProfile(true); });
+function adoptUser(u){
+  const prev=store.users[u.email]||{}, p=u.profile||{}, answers=Array.isArray(p.answers)?p.answers:null;
+  store.users[u.email]={...blank(),...prev,...p,name:u.name,email:u.email,zip:u.zip,pro:!!u.pro,answers,
+    scores:Array.isArray(p.scores)?p.scores:answers?scoreAnswers(answers):[50,50,50,50,50],swiped:p.swiped||{},saved:p.saved||[]};
+  store.current=u.email;
+}
+async function loadAccount(){
+  const qs=new URLSearchParams(location.search), co=qs.get("checkout"), sid=qs.get("session_id");
+  if(co) history.replaceState(null,"",location.pathname+location.hash);
+  try{
+    const {user}=await api("/api/auth");
+    if(user) adoptUser(user); else store.current=null;
+    if(co==="success"&&sid&&user){
+      try{ const d=await api("/api/checkout?session_id="+encodeURIComponent(sid)); if(d.user) adoptUser(d.user);
+        toast(d.pro?"You're Pro now. Custom search is unlocked.":"Your payment is still processing. Refresh in a minute."); }
+      catch(e){ toast(e.message); }
+    } else if(co==="cancel") toast("Checkout canceled. You weren't charged.");
+  }catch(e){ return; }
+  if(store.mode==="custom"&&!isPro()) store.mode="both";
+  try{localStorage.setItem("bof-app",JSON.stringify(store));}catch(e){}
+  show(view);
+}
+async function startCheckout(btn){
+  if(!acct()){ toast("Create an account first, then upgrade."); return openDlg("new"); }
+  if(btn) btn.disabled=true;
+  try{
+    const d=await api("/api/checkout",{});
+    if(d.url){ location.href=d.url; return; }
+    if(d.pro){ await loadAccount(); toast("You already have Pro."); }
+  }catch(e){ toast(e.message); }
+  if(btn) btn.disabled=false;
+}
+function askUpgrade(){
+  if(!acct()){ toast("Custom search is a Pro feature. Create an account to upgrade."); return openDlg("new"); }
+  go("you"); setTimeout(()=>{ const b=$("upgrade"); if(b) b.scrollIntoView({block:"center"}); toast("Custom search is a Pro feature. Upgrade for $1."); },100);
+}
 
 const scoreAnswers=a=>DIMS.map((_,d)=>{let s=0;Q.forEach((q,i)=>{if(q[1]===d)s+=q[2]?6-a[i]:a[i];});return Math.round((s-3)/12*100);});
 const match=(u,t)=>Math.round(100-u.reduce((s,x,i)=>s+Math.abs(x-t[i]),0)/5);
@@ -1310,7 +1370,7 @@ const pin=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.2-
 function renderAcct(){
   const a=acct();
   $("acct").innerHTML=a
-    ?`<button class="pill" id="logout" type="button">Log out ${esc(a.name)}</button>`
+    ?`${a.pro?`<span class="pro-tag" title="Pro account">Pro</span>`:`<button class="pill solid" id="upgrade-top" type="button">Upgrade $1</button>`}<button class="pill" id="logout" type="button">Log out ${esc(a.name)}</button>`
     :`<button class="pill solid" data-open="new" type="button">Sign in</button>`;
 }
 
@@ -1691,8 +1751,9 @@ function toggleFilter(label){
   crawler=null; backTop=null; save();
   renderDeck(); crawl();
 }
-const MODES=[["food","Food"],["activities","Activities"],["both","Both"],["custom","Custom"]];
+const MODES=[["food","Food"],["activities","Activities"],["both","Both"],["custom","Custom (Pro)"]];
 function setMode(m){
+  if(m==="custom"&&!isPro()) return askUpgrade();
   const first=!store.mode;
   if(m==="custom"&&!customQ()){
     // Nothing typed yet: show the Custom search box and wait for the visitor's words.
@@ -1822,7 +1883,14 @@ function renderYou(){
     <div class="row-btns"><button class="btn" id="startq" type="button">${p.answers?"Retake the personality quiz":"Take the 2-minute quiz"}</button>${a?"":`<button class="btn ghost" data-open="new" type="button">Create an account</button>`}</div>
     <h2 class="sub-h">Food preferences</h2>
     <p class="lede">${esc(foodSummary(p.food))}</p>
-    <div class="row-btns"><button class="btn${p.food?" ghost":""}" id="startfq" type="button">${p.food?"Edit food preferences":"Take the food quiz"}</button></div>`;
+    <div class="row-btns"><button class="btn${p.food?" ghost":""}" id="startfq" type="button">${p.food?"Edit food preferences":"Take the food quiz"}</button></div>
+    <h2 class="sub-h">Your plan</h2>
+    ${a&&a.pro
+      ?`<div class="box plan"><p><b>Pro</b>: Custom search is unlocked. Find any kind of place near you, from a dentist to a smoke shop.</p></div>`
+      :`<div class="box plan"><p><b>Free</b>: the swipe deck, both quizzes, saved places and reviews.</p>
+        <p><b>Pro, $1 one time</b>: adds Custom search, so you can type anything (a DMV, a barber, a late-night taco spot) and get matching places near you.</p>
+        <div class="row-btns"><button class="btn" id="upgrade" type="button">${a?"Upgrade to Pro for $1":"Create an account to upgrade"}</button></div>
+        <p class="fine">Secure checkout by Stripe. We never see your card number.</p></div>`}`;
   $("startq").onclick=startQuiz;
   $("startfq").onclick=startFoodQuiz;
 }
@@ -1862,37 +1930,47 @@ addEventListener("hashchange",()=>show(location.hash.slice(1)));
 /* dialog */
 const dlg=$("dlg");
 function openDlg(m){setTab(m);$("n-err").textContent=$("i-err").textContent="";try{dlg.showModal();}catch(e){dlg.setAttribute("open","");}(m==="new"?$("n-name"):$("i-email")).focus();}
-function setTab(m){$("tab-new").setAttribute("aria-selected",m==="new");$("tab-in").setAttribute("aria-selected",m!=="new");$("f-new").hidden=m!=="new";$("f-in").hidden=m==="new";$("dlg-title").textContent=m==="new"?"Join the flock":"Welcome back";}
+function setTab(m){$("tab-new").setAttribute("aria-selected",m==="new");$("tab-in").setAttribute("aria-selected",m!=="new");$("f-new").hidden=m!=="new";$("f-in").hidden=m==="new";$("dlg-title").textContent=m==="new"?"Create your account":"Welcome back";}
 $("tab-new").onclick=()=>setTab("new"); $("tab-in").onclick=()=>setTab("in"); $("dlg-x").onclick=()=>dlg.close();
 const okEmail=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 function signIn(email,msg){store.current=email;save();dlg.close();show(view);toast(msg);}
-$("f-new").addEventListener("submit",e=>{
+function busyForm(f,on){ f.querySelectorAll("button").forEach(b=>b.disabled=on); }
+$("f-new").addEventListener("submit",async e=>{
   e.preventDefault();
-  const name=$("n-name").value.trim(),email=$("n-email").value.trim().toLowerCase(),pass=$("n-pass").value,zip=$("n-zip").value.trim();
-  const err=!name?"Enter your first name.":!okEmail(email)?"Enter a valid email, like name@example.com.":pass.length<8?"Use a password with at least 8 characters.":!/^\d{5}$/.test(zip)?"Enter a 5-digit ZIP code.":store.users[email]?"That email already has an account here. Log in instead.":"";
+  const f=$("f-new"), name=$("n-name").value.trim(),email=$("n-email").value.trim().toLowerCase(),pass=$("n-pass").value;
+  const err=!name?"Enter your first name.":!okEmail(email)?"Enter a valid email, like name@example.com.":pass.length<8?"Use a password with at least 8 characters.":"";
   if(err){$("n-err").textContent=err;return;}
-  const g=store.guest; store.users[email]={name,email,zip,answers:g.answers,scores:g.scores.slice(),swiped:{...g.swiped},saved:g.saved.slice()}; store.guest=blank();
-  $("f-new").reset(); signIn(email,`Welcome, ${name}.`);
-  if(!me().answers) setTimeout(()=>{go("you");startQuiz();},350);
+  $("n-err").textContent=""; busyForm(f,true);
+  try{
+    const {user}=await api("/api/auth",{action:"signup",name,email,password:pass,profile:profileOf(store.guest)});
+    adoptUser(user); store.guest=blank();
+    f.reset(); signIn(user.email,`Welcome, ${user.name}. Your account is ready.`);
+    if(!me().answers) setTimeout(()=>{go("you");startQuiz();},350);
+  }catch(x){ $("n-err").textContent=x.message; }
+  busyForm(f,false);
 });
+async function logIn(email,pass,msg){
+  const f=$("f-in"); $("i-err").textContent=""; busyForm(f,true); $("demo").disabled=true;
+  try{
+    const {user}=await api("/api/auth",{action:"login",email,password:pass});
+    adoptUser(user); f.reset(); signIn(user.email,msg||`Welcome back, ${user.name}.`);
+  }catch(x){ $("i-err").textContent=x.message; setTab("in"); }
+  busyForm(f,false); $("demo").disabled=false;
+}
 $("f-in").addEventListener("submit",e=>{
   e.preventDefault();
   const email=$("i-email").value.trim().toLowerCase(),pass=$("i-pass").value;
-  if(email==="demo@demo.com") return demo();
-  const err=!okEmail(email)?"Enter a valid email.":!pass?"Enter your password.":!store.users[email]?"No account with that email in this browser. Create one first.":"";
+  const err=!okEmail(email)?"Enter a valid email.":!pass?"Enter your password.":"";
   if(err){$("i-err").textContent=err;return;}
-  $("f-in").reset(); signIn(email,`Welcome back, ${store.users[email].name}.`);
+  logIn(email,pass);
 });
-function demo(){
-  if(!store.users["demo@demo.com"]) store.users["demo@demo.com"]={name:"Demo",email:"demo@demo.com",zip:"16801",answers:DEMO_ANS.slice(),scores:scoreAnswers(DEMO_ANS),swiped:{},saved:[]};
-  $("f-in").reset(); signIn("demo@demo.com","Logged in to the demo account.");
-}
+function demo(){ logIn("demo@demo.com","password123!","Logged in to the demo account (Pro)."); }
 $("demo").onclick=demo;
 
 document.addEventListener("click",e=>{
   const rp=e.target.closest("[data-report],#p-x");
   if(rp){ if(rp.id==="p-x") return $("pdlg").close(); return openReport(rp.dataset.report); }
-  const t=e.target.closest("[data-cuis],[data-sort],[data-more],#i-x,[data-filt],[data-mode],[data-go],[data-open],[data-unsave],[data-reviews],[data-loc],#logout,#restart,#near-go,#near-sc,#r-x,#loc-change,#loc-cancel,#loc-here"); if(!t) return;
+  const t=e.target.closest("[data-cuis],[data-sort],[data-more],#i-x,[data-filt],[data-mode],[data-go],[data-open],[data-unsave],[data-reviews],[data-loc],#logout,#upgrade,#upgrade-top,#restart,#near-go,#near-sc,#r-x,#loc-change,#loc-cancel,#loc-here"); if(!t) return;
   if(t.dataset.sort){ store.sort=t.dataset.sort; backTop=null; onScreen=[]; save(); renderDeck(); return; }
   if(t.dataset.more) return openDetails(t.dataset.more);
   if(t.id==="i-x") return $("idlg").close();
@@ -1911,13 +1989,15 @@ document.addEventListener("click",e=>{
   if(t.dataset.go) go(t.dataset.go);
   else if(t.dataset.open) openDlg(t.dataset.open);
   else if(t.dataset.unsave){const p=me();p.saved=p.saved.filter(i=>i!==t.dataset.unsave);save();renderSaved();}
-  else if(t.id==="logout"){store.current=null;save();show(view);toast("Logged out.");}
+  else if(t.id==="upgrade"||t.id==="upgrade-top") startCheckout(t);
+  else if(t.id==="logout"){ syncProfile(true); api("/api/auth",{action:"logout"}).catch(()=>{}); store.current=null; if(store.mode==="custom") store.mode="both"; save(); show(view); toast("Logged out."); }
   else if(t.id==="restart"){me().swiped={};me().hist=[];save();renderDeck();}
 });
 let tt; function toast(m){let el=document.querySelector(".toast");if(!el){el=document.createElement("div");el.className="toast";el.setAttribute("role","status");document.body.appendChild(el);}el.textContent=m;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,2200);}
 
 $("credits").innerHTML=L.map(x=>`<li>${esc(x.name)}${x.rep?" (representative photo)":""}: ${esc(x.credit)}, via Wikimedia Commons</li>`).join("");
 show(location.hash.slice(1)||"discover");
+loadAccount();
 if(document.readyState==="complete") autoNearby(); else addEventListener("load",autoNearby);
 </script>
 </body>

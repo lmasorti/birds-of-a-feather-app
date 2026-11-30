@@ -3,7 +3,10 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@neondatabase/serverless": "1.2.2",
     "@vercel/blob": "2.9.0",
-    "sharp": "0.34.4"
+    "bcryptjs": "3.0.3",
+    "sharp": "0.34.4",
+    "stripe": "23.2.0"
   }
 }
