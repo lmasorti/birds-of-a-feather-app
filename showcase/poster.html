@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Birds of a Feather: Showcase Poster (11×17)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+@page{size:11in 17in;margin:0}
+:root{--accent:#c9572e;--ink:#2a201a;--muted:#857469;--bg:#faf5ef;--soft:#f4e8dc;--surface:#fffdf9;--line:#ece2d6}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#ddd}
+body{font-family:"Instrument Sans",system-ui,sans-serif;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sheet{width:11in;height:17in;margin:0 auto;background:var(--bg);padding:.65in .7in .55in;display:flex;flex-direction:column;overflow:hidden;position:relative}
+@media print{html,body{background:var(--bg)}.sheet{margin:0}}
+h1,h2,.serif{font-family:"Source Serif 4",Georgia,serif}
+
+.brand{display:flex;align-items:center;gap:.22in}
+.brand svg{width:.95in;height:.95in;flex:none}
+.brand h1{font-size:68pt;line-height:.95;letter-spacing:-.01em}
+.tag{font-size:25pt;line-height:1.25;margin-top:.28in;color:var(--ink);max-width:9in}
+.tag em{font-style:normal;color:var(--accent);font-weight:600}
+
+.problem{margin-top:.38in;background:var(--ink);color:#fbf3ea;border-radius:.22in;padding:.26in .34in;font-size:19pt;line-height:1.35}
+.problem b{color:#ee8a5e;font-weight:600}
+
+.mid{display:grid;grid-template-columns:1fr 4.15in;gap:.42in;margin-top:.42in;flex:1;min-height:0}
+.label{font-size:12.5pt;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:.14in}
+.steps{list-style:none;display:grid;gap:.24in}
+.steps li{display:grid;grid-template-columns:.62in 1fr;gap:.18in;align-items:start}
+.num{width:.62in;height:.62in;border-radius:50%;background:var(--accent);color:#fffdf9;font-family:"Source Serif 4",serif;font-weight:700;font-size:24pt;display:grid;place-items:center}
+.steps h2{font-size:22pt;line-height:1.15;margin-bottom:.05in}
+.steps p{font-size:14.5pt;line-height:1.4;color:#4d3f35}
+
+.feats{margin-top:.36in;display:grid;grid-template-columns:1fr 1fr;gap:.14in}
+.feat{background:var(--surface);border:1.5px solid var(--line);border-radius:.16in;padding:.15in .18in;font-size:13pt;line-height:1.35;color:#4d3f35}
+.feat b{display:block;color:var(--ink);font-size:14.5pt;margin-bottom:.02in}
+
+.phones{position:relative;height:100%}
+.phone{position:absolute;width:2.45in;border-radius:.3in;background:#1c1613;padding:.08in;box-shadow:0 .2in .4in -.18in rgba(60,35,20,.55)}
+.phone img{display:block;width:100%;border-radius:.23in}
+.p1{left:0;top:.15in;transform:rotate(-4deg);z-index:2}
+.p2{right:0;top:.95in;transform:rotate(4deg)}
+
+.bottom{display:grid;grid-template-columns:1fr 1fr 3.1in;gap:.22in;margin-top:.38in;align-items:stretch}
+.box{background:var(--soft);border-radius:.2in;padding:.22in .26in}
+.box h2{font-size:19pt;margin-bottom:.1in}
+.price{display:flex;justify-content:space-between;align-items:baseline;gap:.1in;font-size:13.5pt;line-height:1.35;padding:.06in 0}
+.price + .price{border-top:1.5px solid #e6d5c4}
+.price b{font-size:15pt}
+.price span{color:#4d3f35}
+.amt{font-family:"Source Serif 4",serif;font-weight:700;font-size:20pt;color:var(--accent);white-space:nowrap}
+.stack{font-size:13.5pt;line-height:1.5;color:#4d3f35}
+.stack b{color:var(--ink)}
+.qr{background:var(--surface);border:3px solid var(--accent);border-radius:.2in;padding:.18in;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.qr img{width:2.2in;height:2.2in}
+.qr .cta{font-family:"Source Serif 4",serif;font-weight:700;font-size:19pt;margin-top:.1in;line-height:1.1}
+.qr .url{font-size:10.5pt;color:var(--muted);margin-top:.05in}
+
+.foot{margin-top:.26in;display:flex;justify-content:space-between;font-size:11.5pt;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#c9572e"/><path d="M36 10.5c-13.5 1.5-22.5 10.5-24 25.5l3 1.5c3-10.5 9-16.5 16.5-21-6 4.5-10.5 10.5-12 18 10.5-1.5 16.5-10.5 16.5-24z" fill="#fffdf9"/></svg>
+      <h1>Birds of a Feather</h1>
+    </div>
+    <p class="tag">Find restaurants, cafés, bars, trails and things to do near you that <em>match your personality</em>.</p>
+  </header>
+
+  <div class="problem">Star ratings tell you what's <b>popular</b>, not what's <b>right for you</b>. A 4.8-star sports bar is the wrong pick if you wanted a quiet café.</div>
+
+  <div class="mid">
+    <div>
+      <div class="label">How it works</div>
+      <ol class="steps">
+        <li><div class="num">1</div><div><h2>Take the 2-minute quiz</h2><p>15 quick statements score you on social energy, novelty, pace, setting and structure.</p></div></li>
+        <li><div class="num">2</div><div><h2>Swipe places near you</h2><p>Every card shows a real photo and a <b>% match</b>, ranked by how well the place fits you. Skip or save.</p></div></li>
+        <li><div class="num">3</div><div><h2>Save, review, go</h2><p>Keep your favorites, read and write reviews, and open directions in Maps.</p></div></li>
+      </ol>
+      <div class="feats">
+        <div class="feat"><b>Food, Activities or All</b>Pick what you're in the mood for.</div>
+        <div class="feat"><b>Cuisine filter</b>Craving Korean or tacos? Narrow it down.</div>
+        <div class="feat"><b>Works anywhere</b>Built on free OpenStreetMap data.</div>
+        <div class="feat"><b>Custom search</b>A barber, the DMV, a late-night taco spot.</div>
+      </div>
+    </div>
+    <div class="phones">
+      <div class="phone p1"><img src="img/phone-food.png" alt="Swipe card: Manna Korean BBQ, 85% match"></div>
+      <div class="phone p2"><img src="img/phone-card.png" alt="Swipe card: Tussey Mountain, 83% match"></div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="box">
+      <h2>Business model</h2>
+      <div class="price"><div><b>Free</b><br><span>Swipe deck, quizzes, saves, reviews</span></div><div class="amt">$0</div></div>
+      <div class="price"><div><b>Pro</b><br><span>Unlocks Custom search</span></div><div class="amt">$1 once</div></div>
+      <div class="price"><div><b>Next</b><br><span>Local businesses featured to the people they fit</span></div></div>
+    </div>
+    <div class="box">
+      <h2>Live today</h2>
+      <p class="stack"><b>Web app</b> on Vercel<br><b>Accounts</b> in Neon Postgres<br><b>Payments</b> through Stripe<br><b>Places</b> from OpenStreetMap<br><b>Photos</b> checked before every card shows</p>
+    </div>
+    <div class="qr">
+      <img src="img/qr.svg" alt="QR code to birds-of-a-feather-app.vercel.app">
+      <div class="cta">Scan to start swiping</div>
+      <div class="url">birds-of-a-feather-app.vercel.app</div>
+    </div>
+  </div>
+
+  <div class="foot"><span>Built by Lucas Masorti</span><span>ENGR 310 Business Showcase · Penn State</span></div>
+</div>
+</body>
+</html>

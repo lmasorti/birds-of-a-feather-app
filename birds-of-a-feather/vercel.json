@@ -2,7 +2,8 @@
   "functions": {
     "api/whereami.js": { "maxDuration": 10 },
     "api/preview.js": { "maxDuration": 30, "memory": 1024 },
-    "api/reviews.js": { "maxDuration": 10 }
+    "api/reviews.js": { "maxDuration": 10 },
+    "api/campus.js": { "maxDuration": 20 }
   },
   "redirects": [
     {

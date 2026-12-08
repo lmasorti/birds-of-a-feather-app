@@ -227,6 +227,12 @@ main{flex:1;display:flex}
 .why b{font-weight:600;color:var(--accent)}
 .addr{font-size:13px;color:var(--muted)}
 .rating{display:flex;align-items:center;gap:6px;font-size:14px;margin-top:-2px}
+.rating:empty{display:none}
+/* Clubs & Events cards */
+.c-sub{margin:0;color:var(--muted);font-size:14px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.4em}
+.maps.more-btn{background:none;border:0;padding:0;font:inherit;font-size:14px;font-weight:600;color:var(--accent);cursor:pointer}
+.c-perks{margin:0;display:flex;flex-wrap:wrap;gap:6px}
+.c-perks span{background:var(--soft);color:var(--ink);border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600}
 .rating .r-stars{color:var(--accent);letter-spacing:1px}
 .rating .r-empty{color:var(--line)}
 .rating b{font-weight:600}
@@ -361,11 +367,17 @@ footer ul{text-align:left;padding-left:18px;margin:10px 0 0;display:grid;gap:3px
   .nav{padding:7px 9px;font-size:14px}
   .top .in{gap:6px;padding-block:6px}
   .brand{font-size:18px}
+  /* Phones: logo and account on the first row, the three tabs spread across the second. */
+  .top nav{order:3;flex-basis:100%;justify-content:space-around}
+  .who .lo-name{display:none}
+  .who{gap:5px}
+  .who .pill{padding:6px 10px;font-size:13px}
   .opt{font-size:10.5px;padding:12px 2px}
   .item{grid-template-columns:64px minmax(0,1fr)}
   .item img{width:64px;height:56px}
   .item .links{grid-column:2;justify-items:start;display:flex;gap:14px}
 }
+@media (max-width:385px){ #upgrade-top{display:none} } /* still offered on the You tab */
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -612,7 +624,7 @@ function askUpgrade(){
 
 const scoreAnswers=a=>DIMS.map((_,d)=>{let s=0;Q.forEach((q,i)=>{if(q[1]===d)s+=q[2]?6-a[i]:a[i];});return Math.round((s-3)/12*100);});
 const match=(u,t)=>Math.round(100-u.reduce((s,x,i)=>s+Math.abs(x-t[i]),0)/5);
-const mapsURL=x=>"https://www.google.com/maps/search/?api=1&query="+(x.addr&&!x.trail?encodeURIComponent(x.name+", "+x.addr):`${x.lat},${x.lon}`);
+const mapsURL=x=>"https://www.google.com/maps/search/?api=1&query="+(x.kind?(x.src==="local"&&Number.isFinite(x.lat)?`${x.lat},${x.lon}`:encodeURIComponent((x.where||x.name)+(x.src==="local"?`, ${x.city||"State College"}, PA`:", Penn State University Park, PA"))):x.addr&&!x.trail?encodeURIComponent(x.name+", "+x.addr):`${x.lat},${x.lon}`);
 function why(p,t){
   if(!p.answers) return "Take the quiz to see why this fits you.";
   const o=p.scores.map((s,i)=>[Math.abs(s-t[i]),i]).sort((a,b)=>a[0]-b[0]).slice(0,2);
@@ -633,14 +645,58 @@ if(!store.catalog) store.catalog={};
 const SC={lat:40.7934,lon:-77.86};
 function milesBetween(a,b){const r=d=>d*Math.PI/180,R=3958.8;const h=Math.sin(r(b.lat-a.lat)/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(r(b.lon-a.lon)/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
 const nearbyOn=()=>!!(store.nearby&&store.nearby.on&&store.nearby.places&&store.nearby.places.length);
+/* ---------- Events and Clubs (api/campus.js) ----------
+   Events: Penn State campus events (Penn State Discover) and local State College events (happyvalley.com).
+   Clubs: Penn State University Park student organizations (Penn State Discover).
+   Kept in memory only (it's large); a saved event or club is copied into store.catalog.
+   Each item's type is its category (e.g. "Live music & shows", "Greek life"), which the Categories filter uses. */
+const CAMPUS_MILES=25;
+let campus=null, campusLoading=false, campusErr="";
+if(store.mode==="campus") store.mode="events"; // the old combined Clubs & Events mode
+const isCampusMode=(m=store.mode)=>m==="events"||m==="clubs";
+const nearPSU=()=>{ const n=store.nearby; return !!(n&&Number.isFinite(n.lat)&&milesBetween(n,SC)<=CAMPUS_MILES); };
+function whenText(x,long){
+  const s=new Date(x.start), e=new Date(x.end), now=new Date();
+  const day=d=>{ const t=new Date(now.getFullYear(),now.getMonth(),now.getDate()), dd=new Date(d.getFullYear(),d.getMonth(),d.getDate()), diff=Math.round((dd-t)/864e5);
+    return diff===0?"Today":diff===1?"Tomorrow":d.toLocaleDateString(undefined,long?{weekday:"long",month:"long",day:"numeric"}:{weekday:"short",month:"short",day:"numeric"}); };
+  const tm=d=>d.toLocaleTimeString(undefined,{hour:"numeric",minute:d.getMinutes()?"2-digit":undefined});
+  // All-day events (a festival, a holiday market) have no time worth showing.
+  if(x.allDay) return s<now&&e>now?(long?`Happening now, through ${day(e)}`:`Now through ${day(e)}`):day(s)+(long&&e.toDateString()!==s.toDateString()?` to ${day(e)}`:"");
+  // Already started (an exhibit, a week of sessions): say how long it runs instead of a past date.
+  if(s<now&&e>now){ const today=e.toDateString()===now.toDateString();
+    return long?`Happening now, until ${today?"":day(e)+" "}${tm(e)}`:(today?`Now until ${tm(e)}`:`Now through ${day(e)}`); }
+  if(!long) return `${day(s)} ${tm(s)}`;
+  return `${day(s)}, ${tm(s)}${e>s?" to "+(e.toDateString()===s.toDateString()?tm(e):day(e)+" "+tm(e)):""}`;
+}
+async function loadCampus(){
+  if(campusLoading) return; campusLoading=true; campusErr="";
+  try{
+    const r=await fetch("/api/campus",{signal:AbortSignal.timeout(25000)});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(d.error||"Couldn't load events and clubs.");
+    const events=(d.events||[]).map(e=>({...e,type:e.group||"Other",area:e.city||"State College",addr:e.where||"",line:e.where||""}));
+    const clubs=(d.clubs||[]).map(c=>({...c,type:c.group||"Other",area:"Penn State",addr:"",line:""}));
+    campus={events,clubs,byId:new Map(events.concat(clubs).map(x=>[x.id,x]))};
+  }catch(e){ campusErr=e.message||"Couldn't load events and clubs."; }
+  campusLoading=false; renderDeck();
+}
+const campusItems=()=>{
+  if(!campus) return [];
+  if(store.mode==="clubs") return campus.clubs;
+  const now=Date.now();
+  return campus.events.filter(e=>Date.parse(e.end)>now);
+};
+// What a saved event or club keeps (enough for the Saved list and details after a reload).
+const campusLite=x=>{ const {fi,m,...rest}=x; return rest; };
 const pool=()=>{
+  if(isCampusMode()) return nearPSU()?campusItems().filter(modeOK):[];
   if(!nearbyOn()) return [];
   const nb=store.nearby.places.filter(p=>modeOK(p));
   if(!store.nearby.nearSC) return nb;
   const names=new Set(L.map(x=>x.name.toLowerCase()));
   return L.filter(modeOK).concat(nb.filter(x=>!names.has(x.name.toLowerCase())));
 };
-const findPlace=id=>L.find(l=>l.id===id)||store.catalog[id];
+const findPlace=id=>L.find(l=>l.id===id)||(campus&&campus.byId.get(id))||store.catalog[id];
 // Cards to show: only places with a photo. deckAll() is every unseen place, in the same order.
 const deck=()=>deckAll().filter(x=>{ const s=photoState(x); return s==="yes"||(store.mode==="custom"&&s==="no"); });
 const deckAll=()=>{
@@ -656,6 +712,13 @@ const deckAll=()=>{
     if(ra!=null&&rb!=null&&rb!==ra) return rb-ra;
     return b.m-a.m;
   }));
+  if(store.mode==="events"&&store.sort!=="match"){
+    // Events, "Soonest": in date order. Events running for days or weeks (exhibits) sort as if they
+    // start in two days, so today's events come first; best match breaks ties.
+    const key=x=>{ const s=Date.parse(x.start), e=Date.parse(x.end), now=Date.now(); return s<now&&e-s>864e5?now+2*864e5:s; };
+    list.sort((a,b)=>key(a)-key(b)||b.m-a.m);
+  }
+  if(store.mode==="clubs") list.sort((a,b)=>b.m-a.m); // Clubs: best match first
   if(typeof backTop!=="undefined"&&backTop){ const i=list.findIndex(x=>x.id===backTop); if(i>0) list.unshift(list.splice(i,1)[0]); }
   return list;
 };
@@ -970,6 +1033,29 @@ function prettyHours(h){
 }
 function openDetails(id){
   const x=findPlace(id)||cur.find(p=>p.id===id); if(!x) return;
+  if(x.kind){
+    const ev=x.kind==="event", facts=[];
+    if(ev) facts.push(["When",esc(whenText(x,true))]);
+    if(ev&&x.where) facts.push(["Where",esc(x.where)+(x.src==="local"&&x.city?`, ${esc(x.city)}`:"")]);
+    { const d=distOf(x); if(d!=null) facts.push(["Distance",`${d<10?d.toFixed(1):Math.round(d)} miles ${distFrom()}`]); }
+    if(ev&&x.org) facts.push(["Hosted by",esc(x.org)]);
+    if(x.perks&&x.perks.length) facts.push(["Perks",x.perks.map(esc).join(", ")]);
+    if(x.cats&&x.cats.length) facts.push(["Categories",x.cats.map(esc).join(", ")]);
+    $("i-title").textContent=x.name;
+    $("i-photo").innerHTML=photoHTML(x);
+    const local=x.src==="local";
+    $("i-body").innerHTML=`<p class="i-kind">${esc(x.type||(ev?"Event":"Club"))} · ${local?"State College area":"Penn State University Park"}</p>
+      ${x.desc?`<p class="i-desc">${esc(x.desc)}</p>`:""}
+      <p class="why">${why(me(),x.tags)}</p>
+      ${facts.length?`<ul class="i-facts">${facts.map(([k,v])=>`<li><b>${k}</b><span>${v}</span></li>`).join("")}</ul>`:""}
+      <div class="i-links">
+        <a class="pill solid" href="${esc(x.url)}" target="_blank" rel="noopener">${!ev?"Club page":local?"Event page":"Event page and RSVP"}</a>
+        ${ev&&x.where?`<a class="pill" href="${mapsURL(x)}" target="_blank" rel="noopener">Open in Maps</a>`:""}
+      </div>
+      <p class="hint">From ${local?"the Happy Valley events calendar (happyvalley.com)":"Penn State Discover"}. Check the ${ev?"event":"club"} page for the latest details.</p>`;
+    try{$("idlg").showModal();}catch(e){$("idlg").setAttribute("open","");}
+    return;
+  }
   const fi=foodInfo(x);
   const kind=x.cuisine&&x.cuisine.length?x.cuisine.map(cuisineLabel).join(", ")+" · "+x.type:x.type;
   $("i-title").textContent=x.name;
@@ -1067,10 +1153,10 @@ addEventListener("resize",placeSuggest); addEventListener("scroll",placeSuggest,
 
 /* ---------- reviews ---------- */
 let reviewsOff=false; const rsum={};
-/* "★★★★☆ 4.6 · 12 reviews" (from Birds of a Feather reviews), or "No ratings yet". */
+/* "★★★★☆ 4.6 · 12 reviews" (from Birds of a Feather reviews), or nothing until a place has a review. */
 function ratingHTML(id){
   const s=rsum[id];
-  if(!s||!s.count) return `<span class="r-none">No ratings yet</span>`;
+  if(!s||!s.count) return "";
   const full=Math.round(s.avg);
   return `<span class="r-stars" aria-hidden="true">${"★".repeat(full)}<span class="r-empty">${"★".repeat(5-full)}</span></span><b>${s.avg.toFixed(1)}</b><span class="r-count">· ${s.count} review${s.count===1?"":"s"}</span>`;
 }
@@ -1260,7 +1346,7 @@ document.addEventListener("submit",e=>{
    use it silently if allowed (or the approximate city), and follow the visitor as they move. */
 let lastAuto=0;
 function autoNearby(){
-  if(!store.mode) return; // wait until they choose Food, Activities or Both
+  if(!store.mode) return; // wait until they choose what to show
   const n=store.nearby;
   if(n&&n.manual){ crawl(); return; }
   if(Date.now()-lastAuto<2*60*1000) return;
@@ -1278,7 +1364,7 @@ let crawler=null, crawlKey="";
 async function crawl(){
   if(crawling) return;
   const n=store.nearby;
-  if(!n||!Number.isFinite(n.lat)||!store.mode||typeof window.createCrawler!=="function") return;
+  if(!n||!Number.isFinite(n.lat)||!store.mode||isCampusMode()||typeof window.createCrawler!=="function") return;
   crawling=true; renderNear();
   const before=n.places.length, r0=n.radius, maxed0=!!n.maxed;
   try{
@@ -1372,13 +1458,41 @@ const pin=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.2-
 function renderAcct(){
   const a=acct();
   $("acct").innerHTML=a
-    ?`${a.pro?`<span class="pro-tag" title="Pro account">Pro</span>`:`<button class="pill solid" id="upgrade-top" type="button">Upgrade $1</button>`}<button class="pill" id="logout" type="button">Log out ${esc(a.name)}</button>`
+    ?`${a.pro?`<span class="pro-tag" title="Pro account">Pro</span>`:`<button class="pill solid" id="upgrade-top" type="button">Upgrade $1</button>`}<button class="pill" id="logout" type="button" title="Log out ${esc(a.name)}">Log out<span class="lo-name"> ${esc(a.name)}</span></button>`
     :`<button class="pill solid" data-open="new" type="button">Sign in</button>`;
 }
 
 /* deck */
 let cur=[],busy=false,onScreen=[],shownKey="";
+/* Club or event card: flyer or logo, when and where, perks, and a link to its Penn State Discover page. */
+function campusCardHTML(x,cls){
+  const ev=x.kind==="event";
+  // Event tag: when, plus how far for local events ("Tonight 8 PM · 1.2 mi"). Club tag: its category.
+  const d=ev&&x.src==="local"?distText(x):"";
+  const tag=ev?esc(whenText(x))+(d?` · ${esc(d)}`:""):esc(x.type||"Club");
+  const sub=ev?[x.where,x.src==="local"&&x.city&&!/state college/i.test(x.city)?x.city:"",x.org].filter(Boolean).map(esc).join(" · "):esc(x.desc||"");
+  return `<article class="card ${cls}" data-id="${esc(x.id)}" aria-label="${esc(x.name)}">
+    <div class="photo" data-type="${esc(x.type)}">${photoHTML(x)}
+      <span class="tag">${tag}</span><span class="pct">${x.m}% match</span><span class="stamp">Save</span></div>
+    <div class="info">
+      <h3>${esc(x.name)}</h3>
+      ${sub?`<p class="c-sub">${sub}</p>`:""}
+      ${x.perks&&x.perks.length?`<p class="c-perks">${x.perks.map(p=>`<span>${esc(p)}</span>`).join("")}</p>`:""}
+      <div class="links-row">
+        <a class="maps" href="${esc(x.url)}" target="_blank" rel="noopener">${globe}${ev?"Event page":"Club page"}</a>
+        ${ev&&x.where?`<a class="maps" href="${mapsURL(x)}" target="_blank" rel="noopener">${pin}Open in Maps</a>`:""}
+        <button class="maps more-btn" type="button" data-more="${x.id}">Details</button>
+      </div>
+      <details class="c-about"><summary>About this ${ev?"event":"club"}</summary>
+        <div class="c-about-body">
+          <p class="why">${why(me(),x.tags)}</p>
+          ${ev&&x.desc?`<p class="d">${esc(x.desc)}</p>`:""}
+          ${x.cats&&x.cats.length?`<p class="addr">${x.cats.map(esc).join(" · ")}</p>`:""}
+        </div></details>
+    </div></article>`;
+}
 function cardHTML(x,cls){
+  if(x.kind) return campusCardHTML(x,cls);
   const fi=x.fi||{reasons:[],warn:""};
   const kind=x.cuisine&&x.cuisine.length?cuisineLabel(x.cuisine[0]):x.type;
   const showDesc=!fi.reasons.length&&!me().answers;
@@ -1451,6 +1565,9 @@ function stockKey(x){
 }
 const isLogo=u=>/logo|icon|favicon|brand|sprite|badge|header-?img|placeholder/i.test(u||"");
 function photoHTML(x){
+  // Clubs and events: their flyer or logo, shown whole over a soft blurred copy of itself.
+  if(x.kind) return x.image?`<div class="photo-bg" aria-hidden="true" style="background-image:url(&quot;${esc(x.image)}&quot;)"></div><img src="${esc(x.image)}" class="fit" alt="${esc(x.name)}" data-type="${esc(x.type)}" draggable="false" referrerpolicy="no-referrer" onerror="imgFail(this)">`
+    :`<div class="ph" aria-hidden="true"><span>${esc(x.type)}</span></div>`;
   if(!x.id.startsWith("nb-")) return x.rep?`<div class="ph" aria-hidden="true"><span>${esc(x.type)}</span></div>`:`<img src="img/${x.id}.jpg" alt="${esc(x.name)}" draggable="false" loading="eager">`;
   // The photo picked and checked in advance (see checkPhoto). Each photo belongs to one place only.
   if(x.photoOK){
@@ -1539,7 +1656,9 @@ function renderDeck(){
   $("btn-skip").disabled=$("btn-save").disabled=!cur.length;
   $("btn-back").disabled=!(me().hist&&me().hist.length);
   const n0=store.nearby;
-  if(n0&&Number.isFinite(n0.lat)&&store.mode) setTimeout(pumpPhotos,0);
+  const campusMode=isCampusMode();
+  if(campusMode&&!campus&&!campusLoading&&!campusErr&&nearPSU()) setTimeout(loadCampus,0);
+  if(n0&&Number.isFinite(n0.lat)&&store.mode&&!campusMode) setTimeout(pumpPhotos,0);
   if(!cur.length){
     const n=store.nearby;
     const checking=deckAll().some(x=>photoState(x)==="pending");
@@ -1551,6 +1670,20 @@ function renderDeck(){
       el.innerHTML=`<div class="empty"><h3>Finding your location</h3><p>One moment.</p></div>`;
     }else if(!n||!Number.isFinite(n.lat)){
       el.innerHTML=`<div class="empty"><h3>Where should we look?</h3><p>Use your current location or pick any city, town or address.</p><div class="row-btns" style="justify-content:center"><button class="btn" id="near-go" type="button">Use my current location</button><button class="btn ghost" id="loc-change" type="button">Pick a location</button></div></div>`;
+    }else if(campusMode&&!nearPSU()){
+      el.innerHTML=store.mode==="clubs"
+        ?`<div class="empty"><h3>Clubs are at Penn State for now</h3><p>Clubs shows student organizations at Penn State University Park. Search near State College to see them, or pick Food or Activities for places near ${esc(n.label||"you")}.</p><div class="row-btns" style="justify-content:center"><button class="btn" id="near-sc" type="button">Show State College</button><button class="btn ghost" data-mode="both" type="button">All places here</button></div></div>`
+        :`<div class="empty"><h3>Events are in the State College area for now</h3><p>Events shows concerts, shows, trivia, food and drink specials and Penn State campus events around State College. Search there to see them, or pick Food or Activities for places near ${esc(n.label||"you")}.</p><div class="row-btns" style="justify-content:center"><button class="btn" id="near-sc" type="button">Show State College</button><button class="btn ghost" data-mode="both" type="button">All places here</button></div></div>`;
+    }else if(campusMode&&campusErr){
+      el.innerHTML=`<div class="empty"><h3>Couldn't load ${store.mode==="clubs"?"clubs":"events"}</h3><p>${esc(campusErr)}</p><div class="row-btns" style="justify-content:center"><button class="btn" id="campus-retry" type="button">Try again</button></div></div>`;
+    }else if(campusMode&&!campus){
+      el.innerHTML=store.mode==="clubs"
+        ?`<div class="empty"><h3>Loading Penn State clubs</h3><p>From Penn State Discover. One moment.</p></div>`
+        :`<div class="empty"><h3>Loading events near State College</h3><p>Concerts, shows, trivia and campus events. One moment.</p></div>`;
+    }else if(campusMode&&picked().length){
+      el.innerHTML=`<div class="empty"><h3>Nothing left in ${picked().length===1?esc(picked()[0]):"those categories"}</h3><p>Try another category, or show all ${store.mode==="clubs"?"clubs":"events"}.</p><div class="row-btns" style="justify-content:center"><button class="btn" data-filt="*" type="button">Show all</button></div></div>`;
+    }else if(campusMode){
+      el.innerHTML=`<div class="empty"><h3>You've seen every ${store.mode==="clubs"?"club":"event"}</h3><p>Your favorites are waiting in Saved.${store.mode==="events"?" New events are added all the time.":""}</p><div class="row-btns" style="justify-content:center"><button class="btn ghost" id="restart" type="button">Start over</button></div></div>`;
     }else if(checking){
       el.innerHTML=`<div class="empty"><h3>Finding photos</h3><p>Only places with a real photo are shown. One moment.</p></div>`;
     }else if(!n.maxed){
@@ -1567,6 +1700,7 @@ function renderDeck(){
   el.innerHTML=cur.slice(0,3).map((x,i)=>cardHTML(x,["top","b1","b2"][i])).reverse().join("");
   bindDrag(el.querySelector(".card.top"));
   startReadTimer();
+  if(campusMode) return;
   loadSummaries(cur.map(x=>x.id));
   // Keep a healthy queue of unseen places; the loader widens the area on its own.
   if(cur.length<QUEUE_TARGET&&!crawling&&!(store.nearby&&store.nearby.maxed)) setTimeout(crawl,0);
@@ -1580,6 +1714,7 @@ function commit(dir){
     const p=me();
     p.hist=(p.hist||[]).concat([{id:x.id,dir,scores:p.scores.slice(),wasSaved:p.saved.includes(x.id)}]).slice(-30);
     p.swiped[x.id]=dir; backTop=null;
+    if(dir==="save"&&x.kind) store.catalog[x.id]=campusLite(x); // clubs and events aren't kept otherwise
     if(dir==="save"){ if(!p.saved.includes(x.id)) p.saved.unshift(x.id); p.scores=p.scores.map((s,i)=>Math.round((s+.05*(x.tags[i]-s))*10)/10); toast(`Saved ${x.name}`); }
     save(); busy=false; renderDeck();
   },reduce()?0:260);
@@ -1616,10 +1751,15 @@ document.addEventListener("keydown",e=>{
 });
 
 /* saved */
+function savedCampusHTML(x){
+  const ev=x.kind==="event", past=ev&&Date.parse(x.end)<Date.now();
+  const sub=ev?(past?"Event has ended":whenText(x))+(x.where?" · "+x.where:""):"Club"+(x.cats&&x.cats[0]?" · "+x.cats[0]:"");
+  return `<li class="item">${x.image?`<img src="${esc(x.image)}" alt="" style="object-fit:contain;background:var(--soft)" referrerpolicy="no-referrer">`:`<div class="ph" style="width:88px;height:72px;border-radius:10px" aria-hidden="true"></div>`}<div><b>${esc(x.name)}</b><span>${esc(sub)}</span></div><div class="links"><a href="${esc(x.url)}" target="_blank" rel="noopener">${ev?"Event page":"Club page"}</a>${ev&&x.where?`<a href="${mapsURL(x)}" target="_blank" rel="noopener">Maps</a>`:""}<button type="button" data-more="${x.id}">Details</button><button type="button" data-unsave="${x.id}">Remove</button></div></li>`;
+}
 function renderSaved(){
   const p=me(), items=p.saved.map(findPlace).filter(Boolean);
   $("saved").innerHTML=`<h1>Saved</h1>`+(items.length
-    ?`<ul class="list">${items.map(x=>`<li class="item">${x.id.startsWith("nb-")?`<div class="ph" style="width:88px;height:72px;border-radius:10px" aria-hidden="true"></div>`:`<img src="img/${x.id}.jpg" alt="">`}<div><b>${esc(x.name)}</b><span>${esc(x.addr)}</span></div><div class="links"><a href="${mapsURL(x)}" target="_blank" rel="noopener">Maps</a><button type="button" class="rev" data-reviews="${x.id}">Reviews</button>${x.website?`<a href="${esc(x.website)}" target="_blank" rel="noopener">Website</a>`:""}<button type="button" data-unsave="${x.id}">Remove</button></div></li>`).join("")}</ul>`
+    ?`<ul class="list">${items.map(x=>x.kind?savedCampusHTML(x):`<li class="item">${x.id.startsWith("nb-")?`<div class="ph" style="width:88px;height:72px;border-radius:10px" aria-hidden="true"></div>`:`<img src="img/${x.id}.jpg" alt="">`}<div><b>${esc(x.name)}</b><span>${esc(x.addr)}</span></div><div class="links"><a href="${mapsURL(x)}" target="_blank" rel="noopener">Maps</a><button type="button" class="rev" data-reviews="${x.id}">Reviews</button>${x.website?`<a href="${esc(x.website)}" target="_blank" rel="noopener">Website</a>`:""}<button type="button" data-unsave="${x.id}">Remove</button></div></li>`).join("")}</ul>`
     :`<p class="lede">Nothing saved yet. Swipe right on a place you'd like to try.</p><div><button class="btn" data-go="discover" type="button">Start swiping</button></div>`);
 }
 
@@ -1638,13 +1778,16 @@ const FILTERS={
     ["Games and fun",["Bowling","Arcade","Escape room","Mini golf","Attraction"]],
     ["Arts and culture",["Museum","Gallery","Library","Bookstore"]],
     ["Fitness and sports",["Gym","Sports center","Pool","Ice rink","Dance studio"]],
-    ["Bars and drinks",["Bar","Winery"]],["Community",["Community center"]]]
+    ["Bars and drinks",["Bar","Winery"]],["Community",["Community center"]]],
+  // Events and Clubs: one chip per category the server assigns (api/campus.js).
+  events:["Live music & shows","Food & drink","Sports & fitness","Arts & learning","Outdoors","Kids & family","Holiday","Other"].map(g=>[g,[g]]),
+  clubs:["Sports & outdoors","Arts & media","Culture & identity","Greek life","Gaming & hobbies","Service & causes","Faith","Academic & career","Other"].map(g=>[g,[g]])
 };
-const chipsForMode=()=>store.mode==="food"?FILTERS.food:store.mode==="activities"?FILTERS.activities:store.mode==="custom"?[]:FILTERS.food.concat(FILTERS.activities);
+const chipsForMode=()=>store.mode==="food"?FILTERS.food:store.mode==="activities"?FILTERS.activities:store.mode==="events"?FILTERS.events:store.mode==="clubs"?FILTERS.clubs:store.mode==="custom"?[]:FILTERS.food.concat(FILTERS.activities);
 const customQ=()=>String(store.customQ||"").trim().toLowerCase();
 const picked=()=>(store.filt||[]).filter(l=>chipsForMode().some(c=>c[0]===l));
 const pickedTypes=()=>{ const p=picked(); return p.length?new Set(chipsForMode().filter(c=>p.includes(c[0])).flatMap(c=>c[1])):null; };
-/* Cuisine filter (Food and Both): keep places whose listed cuisines, or name, match a picked cuisine. */
+/* Cuisine filter (Food and All): keep places whose listed cuisines, or name, match a picked cuisine. */
 const pickedCuis=()=>store.mode==="food"||store.mode==="both"?(store.cuis||[]).filter(k=>CUISINES.some(c=>c[0]===k)):[];
 const cuisTags=()=>new Set(pickedCuis().flatMap(k=>(CUISINES.find(c=>c[0]===k)||[,,[]])[2]));
 function servesPicked(x){
@@ -1679,7 +1822,7 @@ const modeGroups=()=>{
   const all=store.mode==="food"?FOOD_GROUPS:store.mode==="activities"?ACTIVITY_GROUPS:FOOD_GROUPS.concat(ACTIVITY_GROUPS);
   const t=pickedTypes(); return t?all.filter(g=>t.has(g)):all;
 };
-/* The filter bar is only rebuilt when the set of chips changes (switching Food/Activities/Both).
+/* The filter bar is only rebuilt when the set of chips changes (switching Food/Activities/All).
    Otherwise the buttons stay put and just update which ones are selected, so the chip row keeps
    its scroll position and the chip you tapped stays in view. */
 /* One "Filters" menu instead of rows of buttons: what to show, how to sort, and categories.
@@ -1691,7 +1834,7 @@ function filtersSummary(){
   const modeL=(MODES.find(m=>m[0]===store.mode)||[,""])[1];
   const p=picked();
   const pc=pickedCuis().map(k=>(CUISINES.find(c=>c[0]===k)||[,k])[1]);
-  return [modeL, store.sort==="match"?"Best match":"Top rated", pc.length?(pc.length===1?pc[0]:`${pc.length} cuisines`):"", p.length?(p.length===1?p[0]:`${p.length} categories`):""].filter(Boolean).join(" · ");
+  return [modeL, store.mode==="clubs"?"":store.sort==="match"?"Best match":store.mode==="events"?"Soonest":"Top rated", pc.length?(pc.length===1?pc[0]:`${pc.length} cuisines`):"", p.length?(p.length===1?p[0]:`${p.length} categories`):""].filter(Boolean).join(" · ");
 }
 function renderFilters(){
   const el=document.getElementById("filters"); if(!el) return;
@@ -1700,7 +1843,7 @@ function renderFilters(){
   const chips=store.mode&&!custom?chipsForMode():[];
   const panel=`<div class="fm-panel" id="fm-panel" role="dialog" aria-label="Filters"${fmOpen?"":" hidden"}>
       <div class="fm-sec"><div class="fm-h">Show</div><div class="fm-opts">${MODES.map(([k,l])=>`<button type="button" class="fm-opt" data-mode="${k}">${l}</button>`).join("")}</div></div>
-      ${store.mode&&!custom?`<div class="fm-sec"><div class="fm-h">Sort by</div><div class="fm-opts"><button type="button" class="fm-opt" data-sort="rated">Top rated</button><button type="button" class="fm-opt" data-sort="match">Best match</button></div></div>
+      ${store.mode&&!custom?`${store.mode==="clubs"?"":`<div class="fm-sec"><div class="fm-h">Sort by</div><div class="fm-opts"><button type="button" class="fm-opt" data-sort="rated">${store.mode==="events"?"Soonest":"Top rated"}</button><button type="button" class="fm-opt" data-sort="match">Best match</button></div></div>`}
       ${store.mode==="food"||store.mode==="both"?`<div class="fm-sec"><div class="fm-h">Cuisine</div><div class="fm-opts"><button type="button" class="fm-opt" data-cuis="*">Any</button>${CUISINES.map(([k,l])=>`<button type="button" class="fm-opt" data-cuis="${k}">${esc(l)}</button>`).join("")}</div></div>`:""}
       <div class="fm-sec"><div class="fm-h">Categories</div><div class="fm-opts"><button type="button" class="fm-opt" data-filt="*">All</button>${chips.map(([l])=>`<button type="button" class="fm-opt" data-filt="${esc(l)}">${esc(l)}</button>`).join("")}</div></div>`:""}
       ${custom?`<p class="fm-tip">Type what you're looking for in the box below the menu.</p>`:""}
@@ -1753,7 +1896,7 @@ function toggleFilter(label){
   crawler=null; backTop=null; save();
   renderDeck(); crawl();
 }
-const MODES=[["food","Food"],["activities","Activities"],["both","Both"],["custom","Custom (Pro)"]];
+const MODES=[["events","Events"],["clubs","Clubs"],["food","Food"],["activities","Activities"],["both","All"],["custom","Custom (Pro)"]]; // "both" is the saved key for All (food and activities)
 function setMode(m){
   if(m==="custom"&&!isPro()) return askUpgrade();
   const first=!store.mode;
@@ -1767,7 +1910,8 @@ function setMode(m){
   const n=store.nearby;
   if(n&&Number.isFinite(n.lat)){ n.radius=STEPS[0]; n.maxed=false; }
   crawler=null; backTop=null; save();
-  if(first) autoNearby(); else { renderDeck(); crawl(); }
+  if(first){ autoNearby(); if(isCampusMode(m)) renderDeck(); } // Events and Clubs don't wait on the place loader
+  else { renderDeck(); crawl(); }
 }
 
 /* ---------- food quiz ---------- */
@@ -1972,7 +2116,7 @@ $("demo").onclick=demo;
 document.addEventListener("click",e=>{
   const rp=e.target.closest("[data-report],#p-x");
   if(rp){ if(rp.id==="p-x") return $("pdlg").close(); return openReport(rp.dataset.report); }
-  const t=e.target.closest("[data-cuis],[data-sort],[data-more],#i-x,[data-filt],[data-mode],[data-go],[data-open],[data-unsave],[data-reviews],[data-loc],#logout,#upgrade,#upgrade-top,#restart,#near-go,#near-sc,#r-x,#loc-change,#loc-cancel,#loc-here"); if(!t) return;
+  const t=e.target.closest("[data-cuis],[data-sort],[data-more],#i-x,[data-filt],[data-mode],[data-go],[data-open],[data-unsave],[data-reviews],[data-loc],#logout,#upgrade,#upgrade-top,#restart,#near-go,#near-sc,#campus-retry,#r-x,#loc-change,#loc-cancel,#loc-here"); if(!t) return;
   if(t.dataset.sort){ store.sort=t.dataset.sort; backTop=null; onScreen=[]; save(); renderDeck(); return; }
   if(t.dataset.more) return openDetails(t.dataset.more);
   if(t.id==="i-x") return $("idlg").close();
@@ -1988,6 +2132,8 @@ document.addEventListener("click",e=>{
   if(t.id==="r-x") return $("rdlg").close();
   if(t.dataset.open&&$("rdlg").open) $("rdlg").close();
   if(t.id==="near-go"){ pickerOpen=false; return useCurrent(true); }
+  if(t.id==="near-sc"){ pickerOpen=false; return setLocation({lat:SC.lat,lon:SC.lon,manual:true,label:"State College, PA"}); }
+  if(t.id==="campus-retry"){ campusErr=""; return loadCampus(); }
   if(t.dataset.go) go(t.dataset.go);
   else if(t.dataset.open) openDlg(t.dataset.open);
   else if(t.dataset.unsave){const p=me();p.saved=p.saved.filter(i=>i!==t.dataset.unsave);save();renderSaved();}
