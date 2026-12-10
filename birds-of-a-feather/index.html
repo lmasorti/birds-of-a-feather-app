@@ -371,6 +371,31 @@ input{font:inherit;font-size:15px;padding:11px 13px;border:1px solid var(--line)
 .lessons b{display:block;color:var(--ink);font-family:var(--display);font-size:19px;font-weight:600;margin-bottom:2px}
 .about-sec{font-size:clamp(22px,3.6vw,26px)!important;margin:18px 0 -8px!important;padding-top:22px;border-top:1px solid var(--line)}
 body.on-about #intro{display:none} /* the About tab already says this */
+/* About: the "4 in 10" figure. Chart colors were checked for color-blind separation and contrast in light and dark. */
+.stat-fig{--c-hurt:#c9572e;--c-conn:#2e7bb8;--c-rest:#e3d6c8;margin:0;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px 20px 16px;display:grid;gap:14px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .stat-fig{--c-hurt:#e2734a;--c-conn:#4f9ad6;--c-rest:#4a3f36}}
+:root[data-theme="dark"] .stat-fig{--c-hurt:#e2734a;--c-conn:#4f9ad6;--c-rest:#4a3f36}
+.stat-row{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
+.stat-big b{display:block;font-family:var(--display);font-size:clamp(40px,8vw,54px);line-height:1;color:var(--ink)}
+.stat-big span{display:block;max-width:22ch;font-size:14.5px;line-height:1.4;color:var(--muted);margin-top:6px}
+.people{width:100%;max-width:340px;height:auto;justify-self:end}
+.people .p{fill:var(--c-rest)}
+.people .p.hit{fill:var(--c-hurt)}
+.bars-h{font-weight:600;font-size:15px;padding-top:12px;border-top:1px solid var(--line)}
+.bars{display:grid;gap:10px}
+.bar-row{display:grid;gap:4px}
+.bar-lab{font-size:14px;color:var(--muted)}
+.bar-track{display:flex;align-items:center;gap:8px}
+.bar{display:block;height:14px;border-radius:0 4px 4px 0}
+.bar.hurt{background:var(--c-hurt)}
+.bar.conn{background:var(--c-conn)}
+.bar-track b{font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums}
+.stat-fig figcaption{font-size:12.5px;line-height:1.45;color:var(--muted)}
+.help-note{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:15px}
+.poster-fig{margin:0;display:grid;gap:8px;justify-items:center}
+.poster-fig img{display:block;width:100%;max-width:420px;height:auto;border-radius:10px;border:1px solid var(--line);box-shadow:0 12px 30px -18px rgba(60,35,20,.5)}
+.poster-fig figcaption{font-size:14px;color:var(--muted);text-align:center}
+@media (max-width:560px){.stat-row{grid-template-columns:1fr}.people{justify-self:start}}
 footer{padding-block:4px calc(18px + env(safe-area-inset-bottom,0px));font-size:12.5px;color:var(--muted);text-align:center}
 footer .built-by{max-width:620px;margin:6px auto 6px}
 footer details{max-width:620px;margin:0 auto}
@@ -430,10 +455,49 @@ footer ul{text-align:left;padding-left:18px;margin:10px 0 0;display:grid;gap:3px
   <section id="v-about" class="view" hidden>
     <div class="page about-page">
       <div><p class="lede">About us</p><h1>Birds of a feather fly together</h1></div>
-      <p class="about-big">Finding a place you'll actually enjoy usually means scrolling through star ratings written by people with completely different tastes. We think there's a better way: go where people like you already go.</p>
+      <p class="about-big">Too many young people feel alone. Birds of a Feather helps you find the events and clubs where people like you already go, so meeting your people isn't left to luck.</p>
+
+      <h2 class="about-sec">Why we built it</h2>
+      <figure class="stat-fig" aria-labelledby="fig1-cap">
+        <div class="stat-row">
+          <div class="stat-big"><b>4 in 10</b><span>U.S. high school students felt persistently sad or hopeless in 2023</span></div>
+          <svg class="people" viewBox="0 0 250 46" role="img" aria-label="10 people, 4 of them highlighted: about 4 in 10 students">
+            <title>About 4 in 10 (39.7%) of U.S. high school students felt persistently sad or hopeless in 2023</title>
+            <g>
+              <g class="p hit"><circle cx="11" cy="9" r="7"/><rect x="2" y="19" width="18" height="25" rx="7"/></g>
+              <g class="p hit" transform="translate(25)"><circle cx="11" cy="9" r="7"/><rect x="2" y="19" width="18" height="25" rx="7"/></g>
+              <g class="p hit" transform="translate(50)"><circle cx="11" cy="9" r="7"/><rect x="2" y="19" width="18" height="25" rx="7"/></g>
+              <g class="p hit" transform="translate(75)"><circle cx="11" cy="9" r="7"/><rect x="2" y="19" width="18" height="25" rx="7"/></g>
+              <g class="p" transform="translate(100)"><circle cx="11" cy="9" r="7"/><rect x="2" y="19" width="18" height="25" rx="7"/></g>
+              <g class="p" transform="translate(125)"><circle cx="11" cy="9" r="7"/><rect x="2" y="19" width="18" height="25" rx="7"/></g>
+              <g class="p" transform="translate(150)"><circle cx="11" cy="9" r="7"/><rect x="2" y="19" width="18" height="25" rx="7"/></g>
+              <g class="p" transform="translate(175)"><circle cx="11" cy="9" r="7"/><rect x="2" y="19" width="18" height="25" rx="7"/></g>
+              <g class="p" transform="translate(200)"><circle cx="11" cy="9" r="7"/><rect x="2" y="19" width="18" height="25" rx="7"/></g>
+              <g class="p" transform="translate(225)"><circle cx="11" cy="9" r="7"/><rect x="2" y="19" width="18" height="25" rx="7"/></g>
+            </g>
+          </svg>
+        </div>
+        <div class="bars-h">Students reporting poor mental health, 2021</div>
+        <div class="bars" role="table" aria-label="Students reporting poor mental health, 2021">
+          <div class="bar-row" role="row" title="Didn't feel close to people at school: 40.1% reported poor mental health">
+            <span class="bar-lab" role="rowheader">Didn't feel close to people at school</span>
+            <span class="bar-track" role="cell"><i class="bar hurt" style="width:40.1%"></i><b>40%</b></span>
+          </div>
+          <div class="bar-row" role="row" title="Felt close to people at school: 22.0% reported poor mental health">
+            <span class="bar-lab" role="rowheader">Felt close to people at school</span>
+            <span class="bar-track" role="cell"><i class="bar conn" style="width:22%"></i><b>22%</b></span>
+          </div>
+        </div>
+        <figcaption id="fig1-cap">Source: CDC Youth Risk Behavior Survey (2021 and 2023). Bars run from 0% to 100%. Connection is linked to better mental health; these surveys don't prove it's the only cause.</figcaption>
+      </figure>
+      <p>Depression among young people is common. In 2023, about <b>4 in 10</b> U.S. high school students felt persistently sad or hopeless, and about <b>1 in 5</b> seriously considered suicide. By 2025 sadness had eased to about 1 in 3, but that's still higher than it was in 2015.</p>
+      <p>Strong relationships make a real difference. Students who feel close to people at their school reported poor mental health <b>about half as often</b> as students who don't (22% vs. 40%). In 2023 the CDC found that feeling connected at school was linked to <b>30–37% lower rates</b> of every mental health and suicide-risk measure it tracked.</p>
+      <p>That's the idea behind Birds of a Feather. Belonging starts with showing up somewhere your kind of people already are, so the app matches you with events and clubs that fit your personality and makes that first step easier.</p>
+      <p class="help-note">If you're struggling right now, you don't have to wait for the right event. In the U.S., call or text <a href="tel:988">988</a> to reach the Suicide &amp; Crisis Lifeline, any time.</p>
+
       <div class="story">
         <h2>Our story</h2>
-        <p>Birds of a Feather started as a project for ENGR 310 at Penn State: what if, instead of a generic "top rated" list, you got places that fit how you like to spend your time, whether that's a quiet bookstore café or a lively trivia night? That idea grew into a live app, and building it taught us a few things that shaped how it works.</p>
+        <p>Birds of a Feather started as a project for ENGR 310 at Penn State: what if, instead of a generic "top rated" list, you were matched with the events, clubs and places where people who think like you already spend their time? That idea grew into a live app, and building it taught us a few things that shaped how it works.</p>
         <ul class="lessons">
           <li><b>Real photos matter.</b> People want to see a place before they go, so every card's photo is checked before it shows.</li>
           <li><b>Privacy matters too.</b> If you'd rather not share your location, the app still works with your approximate city, and your location is never saved to your account.</li>
@@ -442,14 +506,18 @@ footer ul{text-align:left;padding-left:18px;margin:10px 0 0;display:grid;gap:3px
         </ul>
         <p class="about-sign">Lucas Masorti, Penn State</p>
       </div>
+      <figure class="poster-fig">
+        <a href="img/showcase-poster.pdf" target="_blank" rel="noopener"><img src="img/showcase-poster.jpg" width="1100" height="1700" loading="lazy" alt="Birds of a Feather showcase poster: find events and clubs that match your personality, and meet people who get you."></a>
+        <figcaption><b>Our ENGR 310 Business Showcase poster</b> (December 2026). <a href="img/showcase-poster.pdf" target="_blank" rel="noopener">Open the full-size PDF</a></figcaption>
+      </figure>
       <h2 class="about-sec">How the app works</h2>
-      <p>Birds of a Feather is free and recommends restaurants, cafés, bars, parks, activities, events and clubs near you based on your personality. It takes two minutes to set up, and it gets better with every place you save.</p>
+      <p>Birds of a Feather is free. It recommends events, clubs, restaurants, cafés, parks and things to do near you based on your personality. It takes two minutes to set up, and it gets better with every place you save.</p>
       <div class="box">
         <h2>Three steps</h2>
         <ol class="about-steps">
           <li><b>Take the 2-minute quiz.</b> 15 quick statements score you from 0 to 100 on <b>social energy</b>, <b>novelty</b>, <b>pace</b>, <b>setting</b> and <b>structure</b>.</li>
-          <li><b>Swipe real places near you.</b> Every place is scored on the same five traits, and the <b>% match</b> on each card shows how close it is to you. 100% is a perfect fit.</li>
-          <li><b>Save, review, go.</b> Keep your favorites, read and write reviews, and open any spot in Maps or visit its website.</li>
+          <li><b>Swipe events, clubs and places.</b> Each one is scored on the same five traits, and the <b>% match</b> on each card shows how close it is to you. 100% is a perfect fit.</li>
+          <li><b>Go meet your people.</b> Save your favorites, read and write reviews, and get details and directions in one tap.</li>
         </ol>
       </div>
       <div class="box">
@@ -464,6 +532,7 @@ footer ul{text-align:left;padding-left:18px;margin:10px 0 0;display:grid;gap:3px
       <div class="box">
         <h2>Where the information comes from</h2>
         <p>Places come from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Events come from the <a href="https://happyvalley.com/events" target="_blank" rel="noopener">Happy Valley events calendar</a> and <a href="https://discover.psu.edu" target="_blank" rel="noopener">Penn State Discover</a>, and clubs come from Penn State Discover. Listings can be out of date, so check hours and details before you go.</p>
+        <p>The mental health figures above come from the CDC's Youth Risk Behavior Survey: <a href="https://www.cdc.gov/yrbs/youth-health-in-focus/mental-health.html" target="_blank" rel="noopener">2025 results</a>, <a href="https://www.cdc.gov/mmwr/volumes/73/su/su7304a9.htm" target="_blank" rel="noopener">2023 mental health and protective factors</a> and <a href="https://www.cdc.gov/mmwr/volumes/72/su/su7201a2.htm" target="_blank" rel="noopener">2021 school connectedness</a>.</p>
       </div>
       <div class="row-btns"><button class="btn" data-go="you" type="button">Take the quiz</button><button class="btn ghost" data-go="discover" type="button">Start swiping</button></div>
     </div>
