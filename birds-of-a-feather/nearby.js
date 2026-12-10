@@ -299,8 +299,13 @@
     } else {
       // Picked cuisines ("pizza", "thai"): search for those foods first; the site keeps the places that serve them.
       for (const w of (opts.cuisineWords || []).slice(0, 8)) { tasks.push({ g: "custom", w, page: 0 }); tasks.push({ g: "custom", w, page: 1 }); }
-      for (const g of groups) for (const w of g[6]) tasks.push({ g, w, page: 0 });
-      for (const g of groups) for (const w of g[6]) tasks.push({ g, w, page: 1 });
+      // Take turns between categories (one word from each, then the next), so a mixed list like All
+      // loads restaurants, parks, museums and bars side by side instead of every food word first.
+      const turns = (page) => {
+        const lists = groups.map((g) => g[6].map((w) => ({ g, w, page })));
+        for (let k = 0; lists.some((l) => k < l.length); k++) for (const l of lists) if (k < l.length) tasks.push(l[k]);
+      };
+      turns(0); turns(1);
     }
     const pages = {}; // word -> { ids: [place_id], full: bool }
     let i = 0, failures = 0, okCount = 0;

@@ -9,28 +9,29 @@ Target: **2½ minutes**, with the judge holding the phone for the demo. Practice
 ## The pitch (about 2:30)
 
 **1. Hook (0:00–0:15)**
-> "Quick question: when you're somewhere new, how do you pick where to eat or what to do? Most people scroll Google or Yelp for twenty minutes, and star ratings only tell you what's *popular*, not what's right for *you*."
+> "Quick question: how did you find the people you hang out with? For most of us it's luck. Event listings tell you what's happening, but not whether you'll actually fit in, so most people just stick with what they already know."
 
 **2. What it is (0:15–0:30)**
-> "Birds of a Feather fixes that. Like the saying goes, birds of a feather flock together. You take a two-minute personality quiz, and the app matches you with restaurants, cafés, bars, trails and things to do near you where people like you already go."
+> "Birds of a Feather fixes that. Like the saying goes, birds of a feather flock together. You take a two-minute quiz about how you like to spend your time, and the app shows you events and clubs that match your personality, so you can meet people who get you."
 
 **3. Live demo (0:30–1:30)**: hand the judge the phone or tablet
-> "Here, try it. This is State College right now."
+> "Here, try it. These are real events happening around here this week."
 
-- Point at the **% match** badge: "Every place is ranked by how well it fits you. This one's an 85% match."
-- Have them **swipe**: Skip or Save, like a dating app for places.
-- Tap **Food**, then open **Filters** and pick a cuisine: "If you're craving Korean or tacos, it narrows down to those."
-- Tap **You** and show the quiz: "15 quick statements score you on five traits: social energy, novelty, pace, setting and structure."
-- If there's time, change the location to another city: "It works anywhere, not just here."
+- Start in **Events**. Point at the **% match** badge: "Everything is ranked by how well it fits you. The higher the number, the better the fit."
+- Have them **swipe**: Skip or Save, like a dating app for things to do.
+- Open **Filters** and pick a category like Live music or Sports: "You can narrow it down to your vibe."
+- Switch to **Clubs**: "Same idea for clubs. There are over a thousand here, and it puts your best matches first."
+- Tap **You** and show the quiz: "15 quick questions score you on five traits, like how social you are and how much you like trying new things."
+- If there's time, switch to **Food**: "And if you're hungry, it does the same for restaurants, cafés and bars."
 
 **4. Why it works (1:30–1:55)**
-> "It's built on free OpenStreetMap data, so it costs nothing to look up places and it works in any town. Every card shows a real photo that's checked before it appears, and people can save places, leave reviews and report problems."
+> "Events come from two live local calendars, and clubs come from the campus club listings, so it's always current. Every card has a real photo, and people can save things, leave reviews and report problems."
 
 **5. Business model and traction (1:55–2:20)**
-> "It's live today at birds-of-a-feather-app.vercel.app, with real accounts in a Postgres database and payments through Stripe. The core app is free. Pro is a one-time dollar and unlocks Custom search: type anything, from a barber to a late-night taco spot, and get matches near you. Next, I want local businesses to pay to be featured to the people they fit best."
+> "It's live today at birds-of-a-feather-app.vercel.app, with real accounts and payments through Stripe. The core app is free. Pro is a one-time dollar and lets you search for anything. Next, I want venues and clubs to pay to be shown to the people they fit best."
 
 **6. Close and ask (2:20–2:30)**
-> "The $500 in materials goes toward getting it in front of students: table tents and QR stickers in local cafés, plus flyers for campus. Scan the code and try it yourself. Thanks!"
+> "The $500 in materials goes toward getting it in front of people: table tents and QR stickers at local venues, plus flyers. Scan the code and find your kind of people. Thanks!"
 
 ---
 
@@ -38,16 +39,17 @@ Target: **2½ minutes**, with the judge holding the phone for the demo. Practice
 
 | Question | Answer |
 |---|---|
-| **How is this different from Yelp or Google Maps?** | They rank by popularity and stars. I rank by *fit*. A loud sports bar can be 4.8 stars and still be wrong for someone who wants a quiet café. And swiping is faster than reading reviews. |
-| **How does the matching work?** | The quiz scores you on five traits (social energy, novelty, pace, setting, structure). Each kind of place has a profile on the same traits, and the match % shows how close they are. A food quiz adds cuisines and diet. |
-| **Where does the data come from?** | OpenStreetMap, a free and open map database, with backup sources if one is slow. Photos come from the business's own website, visitor reviews and Wikimedia Commons, and each one is checked before it shows. |
-| **How do you make money?** | Today: Pro for $1 one time (Custom search). Next: local businesses pay to be featured to the users they match. Because matches are based on personality, that's more targeted than a normal ad. |
-| **Why only $1?** | It's priced to test whether people will pay at all and to keep it an impulse buy. The bigger revenue opportunity is on the business side. |
-| **Who's the customer?** | Students and young adults in a new town: freshmen, visitors, people who just moved. State College is the starting market, with a steady stream of new students every year. |
+| **How is this different from an events calendar or Instagram?** | Those show you everything that's happening. I rank events and clubs by *fit*, so you see the ones where people like you will be. And swiping is faster than scrolling a calendar. |
+| **How does the matching work?** | The quiz scores you on five traits (social energy, novelty, pace, setting, structure). Each event and club gets a profile on the same traits, and the match % shows how close they are. |
+| **Where does the data come from?** | Events come from two live calendars (the Happy Valley events calendar and Penn State Discover). Clubs come from Penn State Discover. Restaurants and places come from OpenStreetMap, a free and open map database. |
+| **How do you make money?** | Today: Pro for $1 one time (search for anything). Next: venues and clubs pay to be shown to the people they match. Because matches are based on personality, that's more targeted than a normal ad. |
+| **Why only $1?** | It's priced to test whether people will pay at all and to keep it an impulse buy. The bigger revenue opportunity is on the venue and club side. |
+| **Who's the customer?** | Anyone new to a place who wants to find their people: freshmen, transfer students, people who just moved. A college town is the starting market because new people arrive every year. |
 | **How many users do you have?** | Answer honestly with the real number from the Neon users table. Don't guess. If it's small: "It just launched, and this showcase is my first push to get users." |
-| **What's the biggest risk?** | Data quality: OpenStreetMap can be incomplete or out of date. That's why there's a Report button and in-app reviews, so users help fix it. |
+| **What's the biggest risk?** | The event and club sources are public pages that could change without notice. There are backups, and the next step is partnering with venues and clubs to post directly. |
+| **Does it work in other places?** | Restaurants and activities work anywhere. Events and clubs work here today, and adding a new town means adding its local calendars. |
 | **What did you build it with?** | A web app on Vercel, a Neon Postgres database for accounts (passwords hashed with bcrypt), Stripe for payments, and OpenStreetMap for places. |
-| **What's next?** | Getting real users in State College, collecting reviews, then the business side: featured spots for local places. |
+| **What's next?** | Getting real users here, collecting reviews, adding more towns' events, then the business side: featured listings for venues and clubs. |
 
 ---
 
@@ -63,7 +65,7 @@ Target: **2½ minutes**, with the judge holding the phone for the demo. Practice
 - [ ] Tape, scissors and a few binder clips
 
 **Before 1 pm**
-- [ ] Load State College once on every device so the cards are ready
+- [ ] Load Events and Clubs once on every device so the cards are ready (they only work within 25 miles of State College)
 - [ ] Turn off auto-lock and notifications on the demo devices
 - [ ] Test-scan the QR code on the poster and the table tents
 - [ ] Look up your real user count so you can answer that question

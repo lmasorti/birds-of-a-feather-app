@@ -35,6 +35,7 @@ h1,h2,.serif{font-family:"Source Serif 4",Georgia,serif}
 .feats{margin-top:.36in;display:grid;grid-template-columns:1fr 1fr;gap:.14in}
 .feat{background:var(--surface);border:1.5px solid var(--line);border-radius:.16in;padding:.15in .18in;font-size:13pt;line-height:1.35;color:#4d3f35}
 .feat b{display:block;color:var(--ink);font-size:14.5pt;margin-bottom:.02in}
+.feat.also{background:var(--soft);border-style:dashed}
 
 .phones{position:relative;height:100%}
 .phone{position:absolute;width:2.45in;border-radius:.3in;background:#1c1613;padding:.08in;box-shadow:0 .2in .4in -.18in rgba(60,35,20,.55)}
@@ -67,46 +68,46 @@ h1,h2,.serif{font-family:"Source Serif 4",Georgia,serif}
       <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#c9572e"/><path d="M36 10.5c-13.5 1.5-22.5 10.5-24 25.5l3 1.5c3-10.5 9-16.5 16.5-21-6 4.5-10.5 10.5-12 18 10.5-1.5 16.5-10.5 16.5-24z" fill="#fffdf9"/></svg>
       <h1>Birds of a Feather</h1>
     </div>
-    <p class="tag">Find restaurants, cafés, bars, trails and things to do near you that <em>match your personality</em>.</p>
+    <p class="tag">Find <em>events and clubs</em> that match your personality, and meet people who get you.</p>
   </header>
 
-  <div class="problem">Star ratings tell you what's <b>popular</b>, not what's <b>right for you</b>. A 4.8-star sports bar is the wrong pick if you wanted a quiet café.</div>
+  <div class="problem">Event listings tell you what's happening, not <b>whether you'll fit in</b>. We show you where <b>your kind of people</b> already go.</div>
 
   <div class="mid">
     <div>
       <div class="label">How it works</div>
       <ol class="steps">
-        <li><div class="num">1</div><div><h2>Take the 2-minute quiz</h2><p>15 quick statements score you on social energy, novelty, pace, setting and structure.</p></div></li>
-        <li><div class="num">2</div><div><h2>Swipe places near you</h2><p>Every card shows a real photo and a <b>% match</b>, ranked by how well the place fits you. Skip or save.</p></div></li>
-        <li><div class="num">3</div><div><h2>Save, review, go</h2><p>Keep your favorites, read and write reviews, and open directions in Maps.</p></div></li>
+        <li><div class="num">1</div><div><h2>Take the 2-minute quiz</h2><p>15 quick questions about how you like to spend your time.</p></div></li>
+        <li><div class="num">2</div><div><h2>Swipe events and clubs</h2><p>Concerts, trivia nights, shows and clubs, each with a <b>% match</b> for how well it fits you.</p></div></li>
+        <li><div class="num">3</div><div><h2>Go meet your people</h2><p>Save the ones you like, then get details and directions in one tap.</p></div></li>
       </ol>
       <div class="feats">
-        <div class="feat"><b>Food, Activities or All</b>Pick what you're in the mood for.</div>
-        <div class="feat"><b>Cuisine filter</b>Craving Korean or tacos? Narrow it down.</div>
-        <div class="feat"><b>Works anywhere</b>Built on free OpenStreetMap data.</div>
-        <div class="feat"><b>Custom search</b>A barber, the DMV, a late-night taco spot.</div>
+        <div class="feat"><b>Events this week</b>Live music, trivia, sports and more, soonest first.</div>
+        <div class="feat"><b>Clubs to join</b>Over 1,000 student clubs, best match first.</div>
+        <div class="feat"><b>Filter by vibe</b>Music, sports, arts, outdoors and more.</div>
+        <div class="feat also"><b>Hungry too?</b>Restaurants, cafés and bars matched to you.</div>
       </div>
     </div>
     <div class="phones">
-      <div class="phone p1"><img src="img/phone-food.png" alt="Swipe card: Manna Korean BBQ, 85% match"></div>
-      <div class="phone p2"><img src="img/phone-card.png" alt="Swipe card: Tussey Mountain, 83% match"></div>
+      <div class="phone p1"><img src="img/phone-event.png" alt="Events swipe card: Natascha &amp; the Spy Boys live at Boal City Brewing, 77% match"></div>
+      <div class="phone p2"><img src="img/phone-club.png" alt="Clubs swipe card: Nittany Motorsports, 90% match"></div>
     </div>
   </div>
 
   <div class="bottom">
     <div class="box">
       <h2>Business model</h2>
-      <div class="price"><div><b>Free</b><br><span>Swipe deck, quizzes, saves, reviews</span></div><div class="amt">$0</div></div>
-      <div class="price"><div><b>Pro</b><br><span>Unlocks Custom search</span></div><div class="amt">$1 once</div></div>
-      <div class="price"><div><b>Next</b><br><span>Local businesses featured to the people they fit</span></div></div>
+      <div class="price"><div><b>Free</b><br><span>Events, clubs, the quiz and saves</span></div><div class="amt">$0</div></div>
+      <div class="price"><div><b>Pro</b><br><span>Search for anything</span></div><div class="amt">$1 once</div></div>
+      <div class="price"><div><b>Next</b><br><span>Venues and clubs shown to the people they fit</span></div></div>
     </div>
     <div class="box">
       <h2>Live today</h2>
-      <p class="stack"><b>Web app</b> on Vercel<br><b>Accounts</b> in Neon Postgres<br><b>Payments</b> through Stripe<br><b>Places</b> from OpenStreetMap<br><b>Photos</b> checked before every card shows</p>
+      <p class="stack"><b>Events</b> from 2 live calendars<br><b>Clubs</b> from campus listings<br><b>Places</b> from OpenStreetMap<br><b>Accounts</b> in Neon Postgres<br><b>Payments</b> through Stripe<br><b>Web app</b> on Vercel</p>
     </div>
     <div class="qr">
       <img src="img/qr.svg" alt="QR code to birds-of-a-feather-app.vercel.app">
-      <div class="cta">Scan to start swiping</div>
+      <div class="cta">Scan to find your flock</div>
       <div class="url">birds-of-a-feather-app.vercel.app</div>
     </div>
   </div>

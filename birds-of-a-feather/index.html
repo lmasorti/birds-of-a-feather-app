@@ -355,6 +355,22 @@ input{font:inherit;font-size:15px;padding:11px 13px;border:1px solid var(--line)
 .about p{color:var(--muted)}
 .spots{margin:0;padding-left:18px;display:grid;gap:6px;color:var(--muted);font-size:15px}
 .spots b{color:var(--ink);font-weight:600}
+.about-page h2{font-size:20px;margin:0 0 8px}
+.about-page p{margin:0;line-height:1.55}
+.about-page .box p{color:var(--muted)}
+.about-page a{color:var(--accent)}
+.about-page .about-big{font-family:var(--display);font-size:clamp(20px,3.2vw,24px);line-height:1.35;color:var(--ink)}
+.about-steps{margin:0;padding-left:20px;display:grid;gap:8px;color:var(--muted)}
+.about-steps b{color:var(--ink);font-weight:600}
+.about-sign{color:var(--muted);font-style:italic}
+.story{border-left:3px solid var(--accent);padding:4px 0 4px 20px;display:grid;gap:14px}
+.story h2{font-size:clamp(24px,4vw,28px);margin:0}
+.story p{font-size:17px;line-height:1.6}
+.lessons{margin:0;padding:0;list-style:none;display:grid;gap:12px}
+.lessons li{font-size:16.5px;line-height:1.55;color:var(--muted)}
+.lessons b{display:block;color:var(--ink);font-family:var(--display);font-size:19px;font-weight:600;margin-bottom:2px}
+.about-sec{font-size:clamp(22px,3.6vw,26px)!important;margin:18px 0 -8px!important;padding-top:22px;border-top:1px solid var(--line)}
+body.on-about #intro{display:none} /* the About tab already says this */
 footer{padding-block:4px calc(18px + env(safe-area-inset-bottom,0px));font-size:12.5px;color:var(--muted);text-align:center}
 footer .built-by{max-width:620px;margin:6px auto 6px}
 footer details{max-width:620px;margin:0 auto}
@@ -367,7 +383,7 @@ footer ul{text-align:left;padding-left:18px;margin:10px 0 0;display:grid;gap:3px
   .nav{padding:7px 9px;font-size:14px}
   .top .in{gap:6px;padding-block:6px}
   .brand{font-size:18px}
-  /* Phones: logo and account on the first row, the three tabs spread across the second. */
+  /* Phones: logo and account on the first row, the four tabs spread across the second. */
   .top nav{order:3;flex-basis:100%;justify-content:space-around}
   .who .lo-name{display:none}
   .who{gap:5px}
@@ -388,6 +404,7 @@ footer ul{text-align:left;padding-left:18px;margin:10px 0 0;display:grid;gap:3px
     <a class="brand" href="#discover"><i aria-hidden="true"></i>Birds of a Feather</a>
     <nav aria-label="Main">
       <button class="nav" data-go="discover" type="button">Discover</button>
+      <button class="nav" data-go="about" type="button">About</button>
       <button class="nav" data-go="saved" type="button">Saved</button>
       <button class="nav" data-go="you" type="button">You</button>
     </nav>
@@ -410,9 +427,50 @@ footer ul{text-align:left;padding-left:18px;margin:10px 0 0;display:grid;gap:3px
 
   <section id="v-saved" class="view" hidden><div class="page" id="saved"></div></section>
   <section id="v-you" class="view" hidden><div class="page" id="you"></div></section>
+  <section id="v-about" class="view" hidden>
+    <div class="page about-page">
+      <div><p class="lede">About us</p><h1>Birds of a feather fly together</h1></div>
+      <p class="about-big">Finding a place you'll actually enjoy usually means scrolling through star ratings written by people with completely different tastes. We think there's a better way: go where people like you already go.</p>
+      <div class="story">
+        <h2>Our story</h2>
+        <p>Birds of a Feather started as a project for ENGR 310 at Penn State: what if, instead of a generic "top rated" list, you got places that fit how you like to spend your time, whether that's a quiet bookstore café or a lively trivia night? That idea grew into a live app, and building it taught us a few things that shaped how it works.</p>
+        <ul class="lessons">
+          <li><b>Real photos matter.</b> People want to see a place before they go, so every card's photo is checked before it shows.</li>
+          <li><b>Privacy matters too.</b> If you'd rather not share your location, the app still works with your approximate city, and your location is never saved to your account.</li>
+          <li><b>Free data can go down.</b> The app relies on free map services, so it has backups, plus a hand-picked set of State College spots if they're all unavailable.</li>
+          <li><b>Building it is only half the work.</b> Getting found and earning a living take just as much effort as writing the code.</li>
+        </ul>
+        <p class="about-sign">Lucas Masorti, Penn State</p>
+      </div>
+      <h2 class="about-sec">How the app works</h2>
+      <p>Birds of a Feather is free and recommends restaurants, cafés, bars, parks, activities, events and clubs near you based on your personality. It takes two minutes to set up, and it gets better with every place you save.</p>
+      <div class="box">
+        <h2>Three steps</h2>
+        <ol class="about-steps">
+          <li><b>Take the 2-minute quiz.</b> 15 quick statements score you from 0 to 100 on <b>social energy</b>, <b>novelty</b>, <b>pace</b>, <b>setting</b> and <b>structure</b>.</li>
+          <li><b>Swipe real places near you.</b> Every place is scored on the same five traits, and the <b>% match</b> on each card shows how close it is to you. 100% is a perfect fit.</li>
+          <li><b>Save, review, go.</b> Keep your favorites, read and write reviews, and open any spot in Maps or visit its website.</li>
+        </ol>
+      </div>
+      <div class="box">
+        <h2>What you can find</h2>
+        <ul class="spots">
+          <li><b>Events</b>: concerts, shows, trivia, food and drink specials and Penn State campus events around State College, soonest first.</li>
+          <li><b>Clubs</b>: Penn State University Park student clubs, best match first.</li>
+          <li><b>Food</b>, <b>Activities</b> or <b>All</b>: restaurants, cafés, bars, parks, trails and things to do near you, anywhere.</li>
+          <li><b>Custom</b> (Pro): type anything, like a barber, the DMV or a late-night taco spot. Pro is a one-time $1; everything else is free.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h2>Where the information comes from</h2>
+        <p>Places come from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Events come from the <a href="https://happyvalley.com/events" target="_blank" rel="noopener">Happy Valley events calendar</a> and <a href="https://discover.psu.edu" target="_blank" rel="noopener">Penn State Discover</a>, and clubs come from Penn State Discover. Listings can be out of date, so check hours and details before you go.</p>
+      </div>
+      <div class="row-btns"><button class="btn" data-go="you" type="button">Take the quiz</button><button class="btn ghost" data-go="discover" type="button">Start swiping</button></div>
+    </div>
+  </section>
 </main>
 
-<section class="about gut" id="about" aria-labelledby="about-h">
+<section class="about gut" id="intro" aria-labelledby="about-h">
   <div class="about-in">
     <h1 id="about-h">Birds of a Feather: find places near you that match your personality</h1>
     <p><b>Birds of a Feather</b> is a free app for finding your kind of place, wherever you are. Like the saying goes, birds of a feather fly together: the app matches you with restaurants, coffee shops, bars and activities where people like you already go.</p>
@@ -701,7 +759,7 @@ const findPlace=id=>L.find(l=>l.id===id)||(campus&&campus.byId.get(id))||store.c
 const deck=()=>deckAll().filter(x=>{ const s=photoState(x); return s==="yes"||(store.mode==="custom"&&s==="no"); });
 const deckAll=()=>{
   const p=me();
-  const list=pool().filter(x=>!p.swiped[x.id]).map(x=>{
+  let list=pool().filter(x=>!p.swiped[x.id]).map(x=>{
     const fi=foodInfo(x);
     return {...x,fi,m:Math.max(0,Math.min(100,match(p.scores,x.tags)+fi.adj))};
   }).sort(store.sort==="match"?((a,b)=>b.m-a.m):((a,b)=>{
@@ -719,6 +777,7 @@ const deckAll=()=>{
     list.sort((a,b)=>key(a)-key(b)||b.m-a.m);
   }
   if(store.mode==="clubs") list.sort((a,b)=>b.m-a.m); // Clubs: best match first
+  if(store.mode==="both") list=mixCategories(list); // All: take turns between categories
   if(typeof backTop!=="undefined"&&backTop){ const i=list.findIndex(x=>x.id===backTop); if(i>0) list.unshift(list.splice(i,1)[0]); }
   return list;
 };
@@ -1818,6 +1877,18 @@ const modeOK=x=>{
   if(pickedCuis().length&&(!isFood(x)||!servesPicked(x))) return false;
   const t=pickedTypes(); return !t||t.has(x.type);
 };
+/* All: deal the cards out evenly by category (a restaurant, then something outdoors, then a café, then
+   entertainment...), keeping each category's own order, so one kind of place can't fill the deck. */
+function mixCategories(list){
+  const chips=[], f=FILTERS.food, a=FILTERS.activities;
+  for(let i=0;i<Math.max(f.length,a.length);i++){ if(f[i]) chips.push(f[i]); if(a[i]) chips.push(a[i]); }
+  const catOf=x=>{ const c=chips.find(c=>c[1].includes(x.type)); return c?c[0]:isFood(x)?"Other food":"Other"; };
+  const order=chips.map(c=>c[0]).concat("Other food","Other"), buckets=new Map(order.map(k=>[k,[]]));
+  for(const x of list) buckets.get(catOf(x)).push(x);
+  const lists=[...buckets.values()].filter(b=>b.length), out=[];
+  for(let k=0;out.length<list.length;k++) for(const b of lists) if(k<b.length) out.push(b[k]);
+  return out;
+}
 const modeGroups=()=>{
   const all=store.mode==="food"?FOOD_GROUPS:store.mode==="activities"?ACTIVITY_GROUPS:FOOD_GROUPS.concat(ACTIVITY_GROUPS);
   const t=pickedTypes(); return t?all.filter(g=>t.has(g)):all;
@@ -2063,11 +2134,12 @@ function finishQ(){
 /* views */
 let view="discover";
 function show(v){
-  view=["saved","you"].includes(v)?v:"discover";
-  ["discover","saved","you"].forEach(n=>$("v-"+n).hidden=n!==view);
+  view=["saved","you","about"].includes(v)?v:"discover";
+  ["discover","saved","you","about"].forEach(n=>$("v-"+n).hidden=n!==view);
+  document.body.classList.toggle("on-about",view==="about");
   document.querySelectorAll(".nav[data-go]").forEach(n=>n.setAttribute("aria-current",n.dataset.go===view?"page":"false"));
   renderAcct();
-  if(view==="discover") renderDeck(); else if(view==="saved") renderSaved(); else renderYou();
+  if(view==="discover") renderDeck(); else if(view==="saved") renderSaved(); else if(view==="you") renderYou();
   scrollTo(0,0);
 }
 function go(v){ if(location.hash==="#"+v) show(v); else location.hash=v; }

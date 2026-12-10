@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Birds of a Feather: QR Table Tent (Letter, fold in half)</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+@page{size:11in 8.5in;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#ddd}
+body{font-family:"Instrument Sans",system-ui,sans-serif;color:#2a201a;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sheet{width:11in;height:8.5in;margin:0 auto;background:#faf5ef;display:grid;grid-template-rows:1fr 1fr;position:relative}
+@media print{html,body{background:#faf5ef}.sheet{margin:0}}
+.fold{position:absolute;left:.3in;right:.3in;top:4.25in;border-top:1.5px dashed #d8c8b8}
+.fold span{position:absolute;right:0;top:-.17in;font-size:8pt;color:#b2a497;letter-spacing:.08em;text-transform:uppercase;background:#faf5ef;padding-left:.08in}
+.panel{display:grid;grid-template-columns:1fr 2.75in;align-items:center;gap:.4in;padding:.35in .7in}
+.panel.top{transform:rotate(180deg)}
+.brand{display:flex;align-items:center;gap:.14in}
+.brand svg{width:.55in;height:.55in}
+.brand b{font-family:"Source Serif 4",serif;font-size:22pt}
+h1{font-family:"Source Serif 4",serif;font-size:38pt;line-height:1.02;margin-top:.2in;letter-spacing:-.01em}
+h1 em{font-style:normal;color:#c9572e}
+p{font-size:15pt;line-height:1.35;color:#4d3f35;margin-top:.14in}
+.qr{background:#fffdf9;border:3px solid #c9572e;border-radius:.18in;padding:.16in;text-align:center}
+.qr img{width:2.25in;height:2.25in;display:block;margin:0 auto}
+.qr div{font-size:9.5pt;color:#857469;margin-top:.06in}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <section class="panel top">
+    <div>
+      <div class="brand"><svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#c9572e"/><path d="M36 10.5c-13.5 1.5-22.5 10.5-24 25.5l3 1.5c3-10.5 9-16.5 16.5-21-6 4.5-10.5 10.5-12 18 10.5-1.5 16.5-10.5 16.5-24z" fill="#fffdf9"/></svg><b>Birds of a Feather</b></div>
+      <h1>What's <em>your</em> kind of place?</h1>
+      <p>Take the 2-minute quiz, then swipe through spots near you, ranked by how well they fit you.</p>
+    </div>
+    <div class="qr"><img src="img/qr.svg" alt="QR code"><div>birds-of-a-feather-app.vercel.app</div></div>
+  </section>
+  <section class="panel">
+    <div>
+      <div class="brand"><svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#c9572e"/><path d="M36 10.5c-13.5 1.5-22.5 10.5-24 25.5l3 1.5c3-10.5 9-16.5 16.5-21-6 4.5-10.5 10.5-12 18 10.5-1.5 16.5-10.5 16.5-24z" fill="#fffdf9"/></svg><b>Birds of a Feather</b></div>
+      <h1>What's <em>your</em> kind of place?</h1>
+      <p>Take the 2-minute quiz, then swipe through spots near you, ranked by how well they fit you.</p>
+    </div>
+    <div class="qr"><img src="img/qr.svg" alt="QR code"><div>birds-of-a-feather-app.vercel.app</div></div>
+  </section>
+  <div class="fold"><span>Fold here</span></div>
+</div>
+</body>
+</html>
