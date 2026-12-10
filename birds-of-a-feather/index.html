@@ -525,7 +525,8 @@ footer ul{text-align:left;padding-left:18px;margin:10px 0 0;display:grid;gap:3px
         <ul class="spots">
           <li><b>Events</b>: concerts, shows, trivia, food and drink specials and Penn State campus events around State College, soonest first.</li>
           <li><b>Clubs</b>: Penn State University Park student clubs, best match first.</li>
-          <li><b>Food</b>, <b>Activities</b> or <b>All</b>: restaurants, cafés, bars, parks, trails and things to do near you, anywhere.</li>
+          <li><b>All</b>: a mix of everything. Around State College, most cards are events and clubs, with food and activities in between.</li>
+          <li><b>Food</b> or <b>Activities</b>: restaurants, cafés, bars, parks, trails and things to do near you, anywhere.</li>
           <li><b>Custom</b> (Pro): type anything, like a barber, the DMV or a late-night taco spot. Pro is a one-time $1; everything else is free.</li>
         </ul>
       </div>
@@ -805,7 +806,10 @@ async function loadCampus(){
     const clubs=(d.clubs||[]).map(c=>({...c,type:c.group||"Other",area:"Penn State",addr:"",line:""}));
     campus={events,clubs,byId:new Map(events.concat(clubs).map(x=>[x.id,x]))};
   }catch(e){ campusErr=e.message||"Couldn't load events and clubs."; }
-  campusLoading=false; renderDeck();
+  campusLoading=false;
+  // All: events and clubs arrive after the first places, so let them take the top of the deck now.
+  if(store.mode==="both"&&campus&&!document.querySelector(".card.drag")) onScreen=[];
+  renderDeck();
 }
 const campusItems=()=>{
   if(!campus) return [];
@@ -815,14 +819,31 @@ const campusItems=()=>{
 };
 // What a saved event or club keeps (enough for the Saved list and details after a reload).
 const campusLite=x=>{ const {fi,m,...rest}=x; return rest; };
+// All, near State College: upcoming events and every club, mixed in with places (see blendAll).
+const campusForAll=()=>campus&&nearPSU()?campus.events.filter(e=>Date.parse(e.end)>Date.now()).concat(campus.clubs).filter(modeOK):[];
 const pool=()=>{
   if(isCampusMode()) return nearPSU()?campusItems().filter(modeOK):[];
-  if(!nearbyOn()) return [];
+  if(!nearbyOn()) return store.mode==="both"?campusForAll():[];
   const nb=store.nearby.places.filter(p=>modeOK(p));
-  if(!store.nearby.nearSC) return nb;
   const names=new Set(L.map(x=>x.name.toLowerCase()));
-  return L.filter(modeOK).concat(nb.filter(x=>!names.has(x.name.toLowerCase())));
+  const places=store.nearby.nearSC?L.filter(modeOK).concat(nb.filter(x=>!names.has(x.name.toLowerCase()))):nb;
+  return store.mode==="both"?places.concat(campusForAll()):places;
 };
+// Events, "Soonest": in date order. Events running for days or weeks (exhibits) sort as if they
+// start in two days, so today's events come first.
+const soonKey=x=>{ const s=Date.parse(x.start), e=Date.parse(x.end), now=Date.now(); return s<now&&e-s>864e5?now+2*864e5:s; };
+/* All: about 7 in 10 cards are events and clubs (taking turns), and the other 3 are food and
+   activities (already mixed by category). When one side runs out, the other fills in. */
+function blendAll(events,clubs,places){
+  const campusList=[];
+  for(let i=0;i<Math.max(events.length,clubs.length);i++){ if(events[i]) campusList.push(events[i]); if(clubs[i]) campusList.push(clubs[i]); }
+  const out=[]; let c=0, p=0;
+  while(c<campusList.length||p<places.length){
+    const placeTurn=Math.floor((out.length+1)*0.3)>p;
+    if((placeTurn&&p<places.length)||c>=campusList.length) out.push(places[p++]); else out.push(campusList[c++]);
+  }
+  return out;
+}
 const findPlace=id=>L.find(l=>l.id===id)||(campus&&campus.byId.get(id))||store.catalog[id];
 // Cards to show: only places with a photo. deckAll() is every unseen place, in the same order.
 const deck=()=>deckAll().filter(x=>{ const s=photoState(x); return s==="yes"||(store.mode==="custom"&&s==="no"); });
@@ -839,14 +860,15 @@ const deckAll=()=>{
     if(ra!=null&&rb!=null&&rb!==ra) return rb-ra;
     return b.m-a.m;
   }));
-  if(store.mode==="events"&&store.sort!=="match"){
-    // Events, "Soonest": in date order. Events running for days or weeks (exhibits) sort as if they
-    // start in two days, so today's events come first; best match breaks ties.
-    const key=x=>{ const s=Date.parse(x.start), e=Date.parse(x.end), now=Date.now(); return s<now&&e-s>864e5?now+2*864e5:s; };
-    list.sort((a,b)=>key(a)-key(b)||b.m-a.m);
-  }
+  if(store.mode==="events"&&store.sort!=="match") list.sort((a,b)=>soonKey(a)-soonKey(b)||b.m-a.m); // best match breaks ties
   if(store.mode==="clubs") list.sort((a,b)=>b.m-a.m); // Clubs: best match first
-  if(store.mode==="both") list=mixCategories(list); // All: take turns between categories
+  if(store.mode==="both"){
+    // All: events (soonest, unless sorted by best match), clubs (best match) and places (mixed by category).
+    const ev=list.filter(x=>x.kind==="event"), cl=list.filter(x=>x.kind==="club");
+    if(store.sort!=="match") ev.sort((a,b)=>soonKey(a)-soonKey(b)||b.m-a.m);
+    cl.sort((a,b)=>b.m-a.m);
+    list=blendAll(ev,cl,mixCategories(list.filter(x=>!x.kind)));
+  }
   if(typeof backTop!=="undefined"&&backTop){ const i=list.findIndex(x=>x.id===backTop); if(i>0) list.unshift(list.splice(i,1)[0]); }
   return list;
 };
@@ -1497,7 +1519,20 @@ async function crawl(){
   const before=n.places.length, r0=n.radius, maxed0=!!n.maxed;
   try{
     // Count places still being checked for a photo too, so the area doesn't widen before they're checked.
-    while(store.nearby===n&&!n.maxed&&deckAll().filter(x=>store.mode==="custom"||photoState(x)!=="no").length<QUEUE_TARGET){
+    // All: one search ("restaurant") can return 40 places and fill the queue by itself, so keep going through
+    // this area's other categories until food and non-food each have half the queue (or the area runs out).
+    const needMore=()=>{
+      // Only places count here: events and clubs in All come from their own list, not this search.
+      const q=deckAll().filter(x=>!x.kind&&(store.mode==="custom"||photoState(x)!=="no"));
+      if(q.length<QUEUE_TARGET) return true;
+      if(store.mode!=="both") return false;
+      // Stop once this area's search for All has run out of categories to try.
+      const key=`${n.lat},${n.lon},${n.radius||STEPS[0]},both,,${picked().join("|")},${cuisWords().join("|")}`;
+      if(crawler&&crawlKey===key&&crawler.done()) return false;
+      const other=q.filter(x=>!isFood(x)).length;
+      return Math.min(other,q.length-other)<QUEUE_TARGET/2;
+    };
+    while(store.nearby===n&&!n.maxed&&needMore()){
       const radius=n.radius||STEPS[0];
       const custom=store.mode==="custom"?customQ():"";
       if(store.mode==="custom"&&!custom) break;
@@ -1785,7 +1820,7 @@ function renderDeck(){
   $("btn-back").disabled=!(me().hist&&me().hist.length);
   const n0=store.nearby;
   const campusMode=isCampusMode();
-  if(campusMode&&!campus&&!campusLoading&&!campusErr&&nearPSU()) setTimeout(loadCampus,0);
+  if((campusMode||store.mode==="both")&&!campus&&!campusLoading&&!campusErr&&nearPSU()) setTimeout(loadCampus,0);
   if(n0&&Number.isFinite(n0.lat)&&store.mode&&!campusMode) setTimeout(pumpPhotos,0);
   if(!cur.length){
     const n=store.nearby;
@@ -1829,9 +1864,9 @@ function renderDeck(){
   bindDrag(el.querySelector(".card.top"));
   startReadTimer();
   if(campusMode) return;
-  loadSummaries(cur.map(x=>x.id));
+  loadSummaries(cur.filter(x=>!x.kind).map(x=>x.id));
   // Keep a healthy queue of unseen places; the loader widens the area on its own.
-  if(cur.length<QUEUE_TARGET&&!crawling&&!(store.nearby&&store.nearby.maxed)) setTimeout(crawl,0);
+  if(cur.filter(x=>!x.kind).length<QUEUE_TARGET&&!crawling&&!(store.nearby&&store.nearby.maxed)) setTimeout(crawl,0);
 }
 const reduce=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 function commit(dir){
